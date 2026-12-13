@@ -1,0 +1,2724 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>M45 Studio — Video 3D Cuboid Labeling Test Tool (1s / 5s / ±2 · 20 Frames)</title>
+  <style>
+    :root {
+      --bg-page: #f8fafc;
+      --bg-surface: #ffffff;
+      --bg-card: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --navy: #0f172a;
+      --text: #334155;
+      --muted: #64748b;
+      --ruby: #e11d48;
+      --ruby-dark: #be123c;
+      --ruby-bg: #fff1f2;
+      --emerald: #059669;
+      --emerald-bg: #ecfdf5;
+      --indigo: #4f46e5;
+      --indigo-bg: #eef2ff;
+      --amber: #d97706;
+      --amber-bg: #fffbeb;
+      --teal: #0d9488;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg-page);
+      color: var(--text);
+      line-height: 1.35;
+    }
+    body.in-workspace {
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      padding: 5px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .brand { display: flex; align-items: baseline; gap: 10px; }
+    .brand-tag {
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ruby);
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 14.5px;
+      color: var(--navy);
+      border-bottom: 2.5px solid var(--ruby);
+      padding-bottom: 1px;
+    }
+    .top-pills {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+    .pill {
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--navy);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+    }
+    .pill.ruby { background: var(--ruby-bg); color: var(--ruby); border-color: #fecdd3; }
+    .pill.emerald { background: var(--emerald-bg); color: var(--emerald); border-color: #a7f3d0; }
+    .pill.indigo { background: var(--indigo-bg); color: var(--indigo); border-color: #c7d2fe; }
+    .pill.placing { background: var(--amber-bg); color: var(--amber); border-color: #fde68a; font-weight: 800; }
+    .pill.rec-pill { background: #fef2f2; color: #dc2626; border-color: #fca5a5; font-weight: 800; }
+    .rec-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #dc2626; margin-right: 4px; animation: recPulse 1.1s infinite; }
+    @keyframes recPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+    .rec-opt {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: #fef2f2;
+      border: 1px solid #fecdd3;
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      font-size: 13px;
+      color: var(--navy);
+    }
+    .rec-opt input[type="checkbox"] { width: 16px; height: 16px; margin-top: 2px; accent-color: var(--ruby); cursor: pointer; }
+    .rec-hint { display: block; font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+
+    /* #3 & #6: Top Progress Bar WITH Prev (D) & Next (F) buttons right on it */
+    #top-progress-wrap {
+      display: none;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      padding: 5px 14px;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .prog-track {
+      flex: 1;
+      height: 9px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .prog-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--ruby), #fb7185);
+      transition: width 0.25s ease;
+    }
+    .prog-label {
+      font-family: ui-monospace, monospace;
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--navy);
+      min-width: 125px;
+      text-align: center;
+    }
+
+    /* Setup Screen */
+    .setup-wrap { max-width: 760px; margin: 28px auto; padding: 0 16px; }
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px 24px;
+      box-shadow: 0 2px 12px rgba(15,23,42,0.05);
+      border-left: 5px solid var(--ruby);
+    }
+    .card h2 { margin: 0 0 8px; color: var(--navy); font-size: 20px; }
+    .setup-grid { display: grid; grid-template-columns: 1fr 1.3fr; gap: 14px; margin: 16px 0; }
+    .field label {
+      display: block; font-size: 12px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.04em; color: var(--muted); margin-bottom: 6px;
+    }
+    select, input[type="text"] {
+      width: 100%; padding: 7px 10px; border: 1px solid var(--border-strong);
+      border-radius: 7px; font-size: 12.5px; color: var(--navy); background: var(--bg-surface);
+    }
+    .info-box {
+      background: var(--bg-card); border: 1px solid var(--border); border-left: 4px solid var(--indigo);
+      border-radius: 8px; padding: 12px 14px; font-size: 12.5px; margin: 12px 0;
+    }
+    .info-box ul { margin: 6px 0 0; padding-left: 18px; }
+    .info-box li { margin-bottom: 4px; }
+
+    button {
+      cursor: pointer; border: 1px solid var(--border-strong); background: var(--bg-surface);
+      color: var(--navy); padding: 5px 10px; border-radius: 6px; font-size: 11.5px; font-weight: 700;
+      transition: all 0.12s ease; white-space: nowrap;
+    }
+    button:hover { background: var(--bg-card); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.primary { background: var(--ruby); color: #fff; border-color: var(--ruby); }
+    button.primary:hover { background: var(--ruby-dark); }
+    button.success { background: var(--emerald); color: #fff; border-color: var(--emerald); }
+    button.success:hover { background: #047857; }
+    button.indigo-btn { background: var(--indigo); color: #fff; border-color: var(--indigo); }
+    button.indigo-btn:hover { background: #4338ca; }
+    button.amber-btn { background: var(--amber); color: #fff; border-color: var(--amber); }
+    button.sm-btn { padding: 2px 7px; font-size: 10.5px; }
+
+    /* =========================================================================
+       #2: 100% VIEWPORT-FIT LAYOUT (Zero vertical scroll!)
+       #1: Controls ON TOP of Camera 2D inside right-col!
+       ========================================================================= */
+    #workspace {
+      display: none;
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      padding: 6px 10px 8px;
+      flex-direction: column;
+      gap: 7px;
+    }
+    #workspace.active { display: flex; }
+
+    .top-row {
+      flex: 1.5;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 3fr 2fr;
+      gap: 8px;
+    }
+    .bottom-row {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+    }
+
+    .vp-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+      box-shadow: 0 1px 4px rgba(15,23,42,0.04);
+    }
+    .vp-card.hero-3d { border-top: 3px solid var(--ruby); }
+    .vp-card.ortho-top { border-top: 3px solid var(--teal); }
+    .vp-card.ortho-side { border-top: 3px solid var(--indigo); }
+    .vp-card.ortho-front { border-top: 3px solid var(--amber); }
+    .vp-card.cam-2d { border-top: 3px solid var(--navy); flex: 1; }
+    .vp-card.cam-2d.expanded {
+      position: fixed;
+      inset: 44px 12px 12px 12px;
+      z-index: 45;
+      box-shadow: 0 20px 60px rgba(15, 23, 42, 0.45);
+      border: 2px solid var(--navy);
+    }
+
+    .vp-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--navy);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .vp-sub {
+      font-weight: 500;
+      color: var(--muted);
+      font-size: 10px;
+      text-transform: none;
+      letter-spacing: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .canvas-wrap {
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      border-radius: 6px;
+      overflow: hidden;
+      background: #0b1120;
+    }
+    canvas.dark-vp {
+      width: 100%;
+      height: 100%;
+      background: #0b1120;
+      display: block;
+      user-select: none;
+      touch-action: none;
+    }
+
+    /* Right Column (#1: Controls ON TOP, Camera 2D BELOW taking remaining space) */
+    .right-col {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .ctrl-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--ruby);
+      border-radius: 9px;
+      padding: 6px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      flex-shrink: 0;
+      box-shadow: 0 1px 4px rgba(15,23,42,0.04);
+    }
+    .ctrl-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--navy);
+    }
+    .obj-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      max-height: 44px;
+      overflow-y: auto;
+      padding: 3px 4px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+    }
+    .obj-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 700;
+      cursor: pointer;
+      background: var(--bg-surface);
+      border: 1.5px solid var(--border-strong);
+      color: var(--navy);
+    }
+    .obj-chip.active { border-color: var(--ruby); background: var(--ruby-bg); color: var(--ruby-dark); }
+    .obj-chip .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+    .obj-chip .del { margin-left: 2px; color: var(--muted); font-weight: 800; padding: 0 2px; }
+    .obj-chip .del:hover { color: var(--ruby); }
+
+    #dof-drawer {
+      display: none;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 8px;
+    }
+    #dof-drawer.open { display: block; }
+    .sliders-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 10px; }
+    .slider-row { display: grid; grid-template-columns: 44px 1fr 38px; align-items: center; gap: 4px; font-size: 10.5px; }
+    .slider-row label { font-weight: 600; color: var(--text); }
+    .slider-row span { font-family: ui-monospace, monospace; font-size: 10px; text-align: right; color: var(--navy); font-weight: 700; }
+    .slider-row input[type="range"] { width: 100%; accent-color: var(--ruby); margin: 0; }
+    .btn-row { display: flex; gap: 5px; align-items: center; }
+    .btn-row button { flex: 1; }
+    kbd {
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      border-radius: 3px;
+      padding: 0 4px;
+      font-family: ui-monospace, monospace;
+      font-size: 9.5px;
+      font-weight: 700;
+      color: var(--navy);
+    }
+
+    /* Overlays */
+    .overlay {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.72);
+      display: none; align-items: center; justify-content: center; z-index: 50; padding: 16px;
+    }
+    .overlay.show { display: flex; }
+    .modal {
+      background: var(--bg-surface); border-radius: 14px; max-width: 500px; width: 100%;
+      padding: 24px; border-top: 5px solid var(--amber); box-shadow: 0 12px 32px rgba(0,0,0,0.25); text-align: center;
+    }
+    .modal h2 { margin: 0 0 8px; color: var(--navy); }
+    .modal p { font-size: 14px; color: var(--text); margin: 0 0 16px; }
+
+    /* Summary Table */
+    #summary-screen { display: none; max-width: 1200px; margin: 20px auto; padding: 0 16px; overflow: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 12px; background: var(--bg-surface); }
+    th, td { border: 1px solid var(--border); padding: 7px 8px; text-align: left; font-family: ui-monospace, monospace; }
+    th { background: var(--bg-card); color: var(--navy); font-weight: 700; }
+    .ok-tag { color: var(--emerald); font-weight: 700; }
+    .warn-tag { color: var(--ruby); font-weight: 700; }
+    .m45-seg { display:inline-flex; border:1px solid var(--border); border-radius:6px; overflow:hidden; background:#f8fafc; }
+    .m45-seg button { border:none; border-radius:0; padding:2px 8px; font-size:10.5px; font-weight:800; background:transparent; color:var(--muted); cursor:pointer; }
+    .m45-seg button.active { background:var(--navy); color:#fff; }
+    .m45-seg button.active.s5 { background:#059669; color:#fff; }
+    .m45-seg button.active.ssym { background:#4f46e5; color:#fff; }
+    .sm-btn.active-tog { background:var(--navy); color:#fff; border-color:var(--navy); }
+    .m45-info-bar {
+      display:none; font-size:11px; line-height:1.4; padding:5px 8px; border-radius:6px;
+      background:#f8fafc; border:1px solid var(--border); color:var(--navy); margin-bottom:4px;
+    }
+    .m45-info-bar.open { display:block; }
+    .tier-badge { display:inline-block; padding:1px 5px; border-radius:4px; font-size:9.5px; font-weight:800; color:#fff; margin-left:3px; }
+    .tier-badge.Red { background:#dc2626; }
+    .tier-badge.Yellow { background:#d97706; }
+    .tier-badge.Green { background:#059669; }
+    .tier-badge.Rescued { background:#0d9488; }
+    .tier-badge.Moving { background:#f59e0b; color:#0f172a; }
+    .dt-legend { display:none; align-items:center; gap:5px; font-size:10px; font-weight:700; color:#e2e8f0; background:#1e293b; padding:1px 6px; border-radius:4px; }
+    .dt-legend.show { display:inline-flex; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="brand-tag" style="color:#059669;">M45 STUDIO 3D · LIVE DEMO (1s / 5s / &plusmn;2 · &Delta;t)</span>
+      <h1>M45 LiDAR 3D Difficulty Analyzer &amp; Multi-Sweep Studio</h1>
+    </div>
+    <div class="top-pills" id="header-pills" style="display:flex;">
+      <a href="../../index.html" style="text-decoration:none;font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px;background:#f1f5f9;border:1px solid #cbd5e1;color:#0f172a;">&larr; Trang chủ Demo</a>
+      <button onclick="startDemoMode('V1')" id="btn-demo-v1" style="font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px;cursor:pointer;border:1px solid #cbd5e1;background:#0f172a;color:#fff;">Cảnh V1</button>
+      <button onclick="startDemoMode('V2')" id="btn-demo-v2" style="font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px;cursor:pointer;border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;">Cảnh V2</button>
+      <span class="pill rec-pill" id="pill-rec" style="display:none !important;"></span>
+      <span class="pill placing" id="pill-placing" style="display:none;">ĐANG ĐẶT CUBOID: Single-click 3D để Zoom · Double-click để Chốt · Esc hủy</span>
+      <span class="pill indigo" id="pill-annotator" style="display:none !important;">Demo</span>
+      <span class="pill" id="pill-case">V1_01</span>
+      <span class="pill emerald" id="pill-boxes">Cuboids: 0</span>
+      <span class="pill ruby" id="pill-timer" style="display:none !important;"></span>
+      <span class="pill" id="pill-paused" style="display:none !important;"></span>
+      <span class="pill" id="pill-ops" style="display:none !important;"></span>
+    </div>
+  </header>
+
+  <!-- #3 & #6: TOP PROGRESS BAR + PREV (D) & NEXT (F) BUTTONS -->
+  <div id="top-progress-wrap">
+    <button onclick="goPrevFrame()" id="btn-prev">&larr; Lùi (<kbd>D</kbd>)</button>
+    <div class="prog-track"><div class="prog-fill" id="top-prog-fill"></div></div>
+    <span class="prog-label" id="top-prog-label">0 / 20 frame (0%)</span>
+    <button class="success" id="btn-confirm" onclick="confirmAndNext()">Frame tiếp (<kbd>F</kbd>) &rarr;</button>
+  </div>
+
+  <!-- 1. SETUP SCREEN (Hidden in Live Demo Mode) -->
+  <section class="setup-wrap" id="setup-screen" style="display:none !important;">
+    <div class="card">
+      <h2>Thiết lập Phiên Gán Nhãn Video 3D — ĐÃ TÍCH HỢP M45 STUDIO (20 Frame)</h2>
+      <div id="chrome-warn-banner" style="display:none;margin:10px 0;padding:10px 12px;border-radius:8px;background:#fef2f2;border:1.5px solid #ef4444;color:#991b1b;font-size:13px;">
+        <strong>&#9888; CẢNH BÁO TRÌNH DUYỆT:</strong> Bạn đang <strong>không dùng Google Chrome</strong>! Để ghi màn hình và xuất file <code>.webm</code> ổn định nhất, vui lòng mở link <code id="chrome-warn-url"></code> bằng <strong>Google Chrome</strong>.
+      </div>
+      <p style="margin:0;color:var(--muted);font-size:14px;">
+        Chọn đúng <strong>tên của bạn</strong> bên dưới — hệ thống tự động <strong>đảo sang video còn lại</strong> (ai làm V1 ở đợt 1 sẽ sang V2 và ngược lại) có đầy đủ công cụ <strong>M45 Studio</strong> (phân tầng Red/Yellow/Green, lọc Queue, chuyển nhanh <code>1s / 5s / ±2</code> bằng phím <kbd>Space</kbd>, <code>Iso</code>, <code>BG</code>, <code>Info</code>).
+      </p>
+
+      <div class="setup-grid" style="grid-template-columns:1fr;">
+        <div class="field">
+          <label for="in-annotator">Chọn tên người gán nhãn</label>
+          <select id="in-annotator">
+            <option value="">-- Chọn tên của bạn --</option>
+            <option value="Hùng">Hùng</option>
+            <option value="Thiên">Thiên</option>
+            <option value="Khiêm">Khiêm</option>
+            <option value="Đức Anh">Đức Anh</option>
+            <option value="Đạt">Đạt</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="rec-opt">
+        <span class="rec-dot" style="margin-top:5px;flex-shrink:0;"></span>
+        <span>
+          <strong>Bắt buộc ghi màn hình phiên gán nhãn (<code>.webm</code>)</strong>
+          <span class="rec-hint" id="rec-env-hint">Khi bấm Bắt đầu, bạn <strong>bắt buộc phải chọn tab này và bấm Chia sẻ (Share)</strong> để vào gán nhãn. Đồng hồ chỉ chạy sau khi xác nhận; hoàn thành phiên video sẽ tự tải về.</span>
+        </span>
+      </div>
+
+      <div class="info-box">
+        <strong>Thao tác chuẩn CVAT 3D:</strong>
+        <ul>
+          <li><strong>Đặt hộp mới (<kbd>N</kbd>):</strong> Hộp bám theo chuột &rarr; <strong>Single-click</strong> lên 3D để zoom &amp; focus cả 4 khung vào vùng đó &rarr; <strong>Double-click</strong> để chốt đặt hộp (<kbd>Esc</kbd> để hủy).</li>
+          <li><strong>Kéo 1 cạnh (ô vuông xanh/hồng):</strong> Chỉ di chuyển đúng cạnh đó (cạnh đối diện giữ nguyên, khóa góc).</li>
+          <li><strong>Kéo góc chéo (chấm tròn cam ở 4 góc):</strong> Phóng to/thu nhỏ đều cả 4 cạnh cùng lúc.</li>
+          <li><strong>Double-click 1 hộp trên 3D:</strong> Zoom 3D + focus cả 3 khung <code>Up/Top</code>, <code>Side</code>, <code>Front</code> vào hộp đó.</li>
+          <li><strong>Dữ liệu nạp sẵn:</strong> <span id="loaded-summary">Đang kiểm tra cases_data.js...</span></li>
+        </ul>
+      </div>
+
+      <div class="btn-row" style="margin-top:14px;">
+        <button class="primary" onclick="startSession()" style="padding:9px 16px;font-size:13px;">Bắt đầu Gán Nhãn &rarr;</button>
+        <button onclick="startDemoMode('V1')" style="padding:9px 16px;font-size:13px;background:#0d9488;border-color:#0d9488;color:#ffffff;font-weight:700;">Xem Demo Giám Khảo (Không cần ghi màn hình) &rarr;</button>
+        <button class="amber-btn" onclick="resumeSavedSession()" id="btn-resume-session" style="display:none;padding:9px 14px;font-size:13px;">Khôi phục phiên đang làm dở</button>
+        <button onclick="downloadSavedCSV()" id="btn-dl-old" style="display:none;padding:9px 14px;">Tải CSV phiên đã lưu gần nhất</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. FULL-SCREEN FIT WORKSPACE (#2) -->
+  <main id="workspace">
+    <!-- ROW 1: 3D (3fr) + RIGHT COLUMN (2fr: #1 Controls ON TOP, Camera 2D BELOW) -->
+    <div class="top-row">
+      <div class="vp-card hero-3d">
+        <div class="vp-head">
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span>3D Perspective</span>
+            <div class="m45-seg" title="Chuyển chế độ LiDAR Multi-Sweep (phím Space)">
+              <button type="button" id="btn-sw-1s" class="active" onclick="setSweepMode('1s')">1s</button>
+              <button type="button" id="btn-sw-5s" onclick="setSweepMode('5s')">5s</button>
+              <button type="button" id="btn-sw-sym" onclick="setSweepMode('5s_sym')">&plusmn;2</button>
+            </div>
+            <span class="vp-sub" id="pts-mode-lbl" style="font-family:ui-monospace,monospace;">1s · 0 pts</span>
+            <span class="dt-legend" id="dt-legend"><span style="color:#22d3ee;">● t=0</span><span id="dt-legend-sub" style="color:#f59e0b;">● Δt</span></span>
+          </div>
+          <div style="display:flex;align-items:center;gap:5px;">
+            <button class="sm-btn" id="btn-m45-dt" onclick="toggleDtColorMode()" title="Tô màu theo thời gian Δt: t=0 (xanh lơ) vs sweep tích lũy (vàng/tím) — phím C">&Delta;t</button>
+            <button class="sm-btn" id="btn-m45-iso" onclick="toggleIsoMode()" title="Cô lập điểm của hộp đang chọn (I)">Iso</button>
+            <button class="sm-btn active-tog" id="btn-m45-bg" onclick="toggleBgMode()" title="Bật/tắt điểm nền (B)">BG</button>
+            <button class="sm-btn" onclick="reset3DCamera()">Reset 3D</button>
+          </div>
+        </div>
+        <div class="canvas-wrap"><canvas id="canvas-3d" class="dark-vp"></canvas></div>
+      </div>
+
+      <div class="right-col">
+        <!-- #1: CONTROLS ON TOP OF CAMERA 2D -->
+        <div class="ctrl-card">
+          <div class="ctrl-head">
+            <span id="task-mode-title">M45 Queue</span>
+            <div style="display:flex;gap:4px;align-items:center;">
+              <select id="sel-m45-filter" onchange="setM45Filter(this.value)" style="padding:1px 5px;font-size:10.5px;font-weight:700;border-radius:4px;" title="Lọc hàng đợi theo tầng M45">
+                <option value="all">Tất cả</option>
+                <option value="review">Cần Review (Đỏ+Vàng)</option>
+                <option value="Red">Chỉ Đỏ (Red)</option>
+                <option value="Yellow">Chỉ Vàng (Yellow)</option>
+                <option value="Green">Chỉ Xanh (Green)</option>
+                <option value="Moving">&#9889; Đang chạy (&gt; 0.5 m/s)</option>
+              </select>
+              <button class="sm-btn active-tog" id="btn-toggle-info" onclick="toggleM45Info()">Info</button>
+              <button class="sm-btn" id="btn-toggle-dof" onclick="toggleDofDrawer()">7-DoF</button>
+              <button class="sm-btn" onclick="undoEdit()">Undo (<kbd>Z</kbd>)</button>
+            </div>
+          </div>
+          <div class="m45-info-bar open" id="m45-info-bar">Chọn 1 hộp để xem phân tích M45 (1s &rarr; 5s / &plusmn;2).</div>
+
+          <div class="btn-row">
+            <select id="sel-class" onchange="changeActiveClass()" style="flex:1;padding:4px 7px;font-size:11.5px;">
+              <option value="car">Car</option>
+              <option value="truck">Truck</option>
+              <option value="bus">Bus</option>
+              <option value="pedestrian">Pedestrian</option>
+              <option value="motorcycle">Motorcycle</option>
+              <option value="bicycle">Bicycle</option>
+              <option value="barrier">Barrier</option>
+              <option value="traffic_cone">Traffic Cone</option>
+            </select>
+            <button class="indigo-btn" id="btn-add-cuboid" onclick="togglePlacingMode()">+ Thêm Cuboid (<kbd>N</kbd>)</button>
+            <input id="case-note" type="text" placeholder="Ghi chú..." style="flex:0.85;padding:4px 7px;font-size:11.5px;" />
+          </div>
+
+          <div class="obj-list" id="obj-list"></div>
+
+          <div id="dof-drawer">
+            <div class="sliders-grid">
+              <div class="slider-row"><label>Tâm X</label><input type="range" id="sl-cx" min="-35" max="35" step="0.05" value="0" /><span id="val-cx">0.00</span></div>
+              <div class="slider-row"><label>Rộng W</label><input type="range" id="sl-w" min="0.3" max="4.5" step="0.05" value="1.9" /><span id="val-w">1.90</span></div>
+              <div class="slider-row"><label>Tâm Y</label><input type="range" id="sl-cy" min="-35" max="35" step="0.05" value="0" /><span id="val-cy">0.00</span></div>
+              <div class="slider-row"><label>Dài L</label><input type="range" id="sl-l" min="0.3" max="14.0" step="0.05" value="4.5" /><span id="val-l">4.50</span></div>
+              <div class="slider-row"><label>Tâm Z</label><input type="range" id="sl-cz" min="-3.0" max="3.5" step="0.05" value="0" /><span id="val-cz">0.00</span></div>
+              <div class="slider-row"><label>Cao H</label><input type="range" id="sl-h" min="0.4" max="4.5" step="0.05" value="1.6" /><span id="val-h">1.60</span></div>
+              <div class="slider-row" style="grid-column:span 2;"><label>Yaw (&deg;)</label><input type="range" id="sl-yaw" min="-180" max="180" step="1" value="0" /><span id="val-yaw">0&deg;</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- CAMERA 2D BELOW CONTROLS (Expands to fill remaining height!) -->
+        <div class="vp-card cam-2d" id="cam-2d-card">
+          <div class="vp-head">
+            <span>Camera 2D — Tự đổi theo Box 3D</span>
+            <div style="display:flex;align-items:center;gap:5px;">
+              <select id="sel-cam-2d" onchange="setActiveCamera2D(this.value)" style="padding:1px 5px;font-size:10.5px;font-weight:700;border-radius:4px;">
+                <option value="CAM_FRONT">CAM_FRONT</option>
+                <option value="CAM_FRONT_LEFT">CAM_FRONT_LEFT</option>
+                <option value="CAM_FRONT_RIGHT">CAM_FRONT_RIGHT</option>
+                <option value="CAM_BACK">CAM_BACK</option>
+                <option value="CAM_BACK_LEFT">CAM_BACK_LEFT</option>
+                <option value="CAM_BACK_RIGHT">CAM_BACK_RIGHT</option>
+              </select>
+              <span class="vp-sub" id="cam-sub-lbl" style="display:none;">CAM_FRONT</span>
+              <button class="sm-btn" onclick="resetCam2D()">Reset 2D</button>
+              <button class="sm-btn" id="btn-expand-2d" onclick="toggleExpand2D()">&#x2922; Phóng to</button>
+            </div>
+          </div>
+          <div class="canvas-wrap"><canvas id="canvas-cam" class="dark-vp"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ROW 2: UP/TOP | SIDE | FRONT -->
+    <div class="bottom-row">
+      <div class="vp-card ortho-top">
+        <div class="vp-head">
+          <span>Up / Top (BEV)</span>
+          <span class="vp-sub">Cạnh: 1 cạnh · Góc cam: cả 4 cạnh · Đỏ: Yaw · Nền: Pan</span>
+        </div>
+        <div class="canvas-wrap"><canvas id="canvas-top" class="dark-vp"></canvas></div>
+      </div>
+
+      <div class="vp-card ortho-side">
+        <div class="vp-head">
+          <span>Side (Dài L &times; Cao H)</span>
+          <span class="vp-sub">Nền: Pan · Trong hộp: dời · Cạnh: 1 cạnh · Góc: cả 4 cạnh</span>
+        </div>
+        <div class="canvas-wrap"><canvas id="canvas-side" class="dark-vp"></canvas></div>
+      </div>
+
+      <div class="vp-card ortho-front">
+        <div class="vp-head">
+          <span>Front (Rộng W &times; Cao H)</span>
+          <span class="vp-sub">Nền: Pan · Trong hộp: dời · Cạnh: 1 cạnh · Góc: cả 4 cạnh</span>
+        </div>
+        <div class="canvas-wrap"><canvas id="canvas-front" class="dark-vp"></canvas></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- 3. SUMMARY SCREEN -->
+  <section id="summary-screen">
+    <div class="card">
+      <h2>Hoàn thành Phiên Gán Nhãn &amp; Tự động Xuất Video + CSV + XML</h2>
+      <p style="margin:0 0 12px;font-size:14px;color:var(--muted);">
+        Hệ thống tự tải về đủ 3 file: Video ghi màn hình (<code>.webm</code>), Bảng log bấm giờ (<code>.csv</code>), và Nhãn hộp 3D 7-DoF (<code>.xml</code> để đối chiếu Ground Truth).
+      </p>
+      <div class="btn-row" style="max-width:860px;">
+        <button class="primary" onclick="downloadCurrentCSV()">Tải xuống file CSV (14 cột)</button>
+        <button class="success" onclick="downloadCurrentXML()">Tải xuống file XML (3D Cuboids)</button>
+        <button class="indigo-btn" id="btn-dl-video" onclick="downloadRecordedVideo()" style="display:none;">Tải lại Video Ghi Hình (.webm)</button>
+        <button onclick="location.reload()">Bắt đầu phiên mới</button>
+      </div>
+      <div style="overflow-x:auto;">
+        <table id="summary-table">
+          <thead>
+            <tr>
+              <th>case_id</th><th>part</th><th>mode</th><th>active_s</th>
+              <th>think_s</th><th>edit_s</th><th>pause_s</th>
+              <th>ops</th><th>edited</th><th>yaw_err&deg;</th><th>iou_3d</th><th>valid</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- PAUSE OVERLAY -->
+  <div class="overlay" id="pause-overlay">
+    <div class="modal">
+      <h2 id="pause-title">Đồng hồ đang tạm dừng</h2>
+      <p id="pause-reason">Tạm dừng thủ công hoặc tự động đóng băng do không thao tác &gt;15 giây / rời cửa sổ.</p>
+      <button class="primary" onclick="resumeFromPause()">Tiếp tục gán nhãn</button>
+    </div>
+  </div>
+
+  <script src="cases_data.js"></script>
+  <script>
+    // =========================================================================
+    // 1. CONSTANTS & STATE
+    // =========================================================================
+    const IDLE_LIMIT_MS = 15000;
+    let bevHalf = 14.0;
+    let orthoSpan = 5.0;
+
+    const CLASS_PRESETS = {
+      car:          { w: 1.9,  l: 4.5,  h: 1.6,  color: '#38bdf8' },
+      truck:        { w: 2.5,  l: 7.0,  h: 2.8,  color: '#fb923c' },
+      bus:          { w: 2.9,  l: 11.0, h: 3.5,  color: '#facc15' },
+      pedestrian:   { w: 0.7,  l: 0.7,  h: 1.75, color: '#34d399' },
+      motorcycle:   { w: 0.7,  l: 2.0,  h: 1.4,  color: '#c084fc' },
+      bicycle:      { w: 0.65, l: 1.8,  h: 1.3,  color: '#a3e635' },
+      barrier:      { w: 2.0,  l: 0.7,  h: 1.1,  color: '#94a3b8' },
+      traffic_cone: { w: 0.45, l: 0.45, h: 0.8,  color: '#f97316' },
+    };
+
+    let sessionQueue = [];
+    let currentIdx = 0;
+    let annotator = '';
+    let logsByIdx = {};
+    let savedBoxesByIdx = {};
+
+    let curItem = null;
+    let curPts = [];
+    let boxes = [];
+    let activeBoxIdx = -1;
+    let initialPrelabels = [];
+    let undoStack = [];
+    let interactionCount = 0;
+    let undoCount = 0;
+
+    // #4 & #5: Ghost Cuboid Placement Mode
+    let placingMode = false;
+    let ghostBox = null;
+
+    // Timer state machine
+    let timerRunning = false;
+    let tStart = 0;
+    let tFirstEdit = null;
+    let pausedMs = 0;
+    let pauseBeganAt = null;
+    let lastActivityAt = 0;
+    let rafTimer = null;
+
+    // Camera & Pan states
+    let camYaw = -0.35, camPitch = 0.55, camDist = 26.0;
+    let panX = 0, panY = 12, panZ = 0;
+    let bevCenter = { x: 0, y: 12 };
+    let sidePanU = 0, sidePanZ = 0;
+    let frontPanU = 0, frontPanZ = 0;
+    let drag3D = null, dragTop = null, dragSide = null, dragFront = null;
+    let hover3DHandle = null;
+    let camImgObj = new Image();
+    let camImgCache = {};
+    let sweepMode = '1s'; // '1s' | '5s' | '5s_sym'
+    let isoMode = false;
+    let showBgPts = true;
+    let dtColorMode = false;
+    let m45Filter = 'all';
+    let sweepSwitchCount = 0;
+
+    function updateDtLegend() {
+      const btn = document.getElementById('btn-m45-dt');
+      const leg = document.getElementById('dt-legend');
+      const sub = document.getElementById('dt-legend-sub');
+      const active = dtColorMode && sweepMode !== '1s';
+      if (btn) btn.classList.toggle('active-tog', dtColorMode);
+      if (leg) leg.classList.toggle('show', active);
+      if (sub) {
+        if (sweepMode === '5s_sym') { sub.style.color = '#c084fc'; sub.textContent = '● ±2 Δt'; }
+        else { sub.style.color = '#f59e0b'; sub.textContent = '● 5s Δt'; }
+      }
+    }
+    function toggleDtColorMode() {
+      dtColorMode = !dtColorMode;
+      if (dtColorMode && sweepMode === '1s' && curItem && curItem.caseData.points_5s) {
+        setSweepMode('5s');
+        return;
+      }
+      updateDtLegend();
+      renderAll();
+    }
+
+    function setSweepMode(mode) {
+      if (!curItem) return;
+      if (sweepMode !== mode) sweepSwitchCount++;
+      sweepMode = mode;
+      const c = curItem.caseData;
+      curPts = (mode === '5s' && c.points_5s) ? c.points_5s
+             : (mode === '5s_sym' && c.points_sym) ? c.points_sym
+             : (c.points || []);
+      const b1 = document.getElementById('btn-sw-1s');
+      const b5 = document.getElementById('btn-sw-5s');
+      const bs = document.getElementById('btn-sw-sym');
+      if (b1) b1.className = (mode === '1s') ? 'active' : '';
+      if (b5) b5.className = (mode === '5s') ? 'active s5' : '';
+      if (bs) bs.className = (mode === '5s_sym') ? 'active ssym' : '';
+      const lbl = document.getElementById('pts-mode-lbl');
+      if (lbl) lbl.textContent = `${mode === '5s_sym' ? '±2' : mode} · ${curPts.length.toLocaleString()} pts`;
+      updateDtLegend();
+      updateM45InfoBar();
+      renderAll();
+    }
+    function cycleSweepMode() {
+      const order = ['1s', '5s', '5s_sym'];
+      setSweepMode(order[(order.indexOf(sweepMode) + 1) % order.length]);
+    }
+    function toggleIsoMode() {
+      isoMode = !isoMode;
+      const btn = document.getElementById('btn-m45-iso');
+      if (btn) btn.classList.toggle('active-tog', isoMode);
+      renderAll();
+    }
+    function toggleBgMode() {
+      showBgPts = !showBgPts;
+      const btn = document.getElementById('btn-m45-bg');
+      if (btn) btn.classList.toggle('active-tog', showBgPts);
+      renderAll();
+    }
+    function getEffectiveTier(b) {
+      return (b && b.m45_tier) ? b.m45_tier : '';
+    }
+    function isBoxVisibleByFilter(b) {
+      if (!b || m45Filter === 'all') return true;
+      if (m45Filter === 'Moving') return b.motion_state === 'Moving';
+      if (!b.m45_tier) return true; // always show manually added boxes
+      const t = getEffectiveTier(b);
+      if (m45Filter === 'review') return (t === 'Red' || t === 'Yellow');
+      return t === m45Filter;
+    }
+    function setM45Filter(val) {
+      m45Filter = val;
+      const selF = document.getElementById('sel-m45-filter');
+      if (selF) selF.blur();
+      if (activeBoxIdx >= 0 && !isBoxVisibleByFilter(boxes[activeBoxIdx])) {
+        const firstVis = boxes.findIndex(b => isBoxVisibleByFilter(b));
+        activeBoxIdx = firstVis;
+        if (firstVis >= 0 && curItem && curItem.caseData.cameras) {
+          setActiveCamera2D(pickBestCameraForBox(boxes[firstVis]), true);
+        }
+      }
+      renderObjectList(); syncSlidersFromBox(); renderAll();
+    }
+    function toggleM45Info() {
+      const bar = document.getElementById('m45-info-bar');
+      const btn = document.getElementById('btn-toggle-info');
+      if (!bar) return;
+      const open = bar.classList.toggle('open');
+      if (btn) btn.classList.toggle('active-tog', open);
+    }
+    function updateM45InfoBar() {
+      const bar = document.getElementById('m45-info-bar');
+      if (!bar) return;
+      const b = getActiveBox();
+      if (!b) { bar.innerHTML = 'Chưa chọn hộp — bấm vào 1 hộp hoặc nhấn <kbd>Space</kbd> đổi <code>1s / 5s / ±2</code>.'; return; }
+      if (!b.m45_tier) {
+        bar.innerHTML = `<strong>#${activeBoxIdx + 1} ${b.label}</strong> (Hộp thêm thủ công) · Chế độ LiDAR: <strong>${sweepMode === '5s_sym' ? '±2' : sweepMode}</strong>`;
+        return;
+      }
+      const resTag = b.rescued ? `<span class="tier-badge Rescued">RESCUED</span>` : '';
+      const isMov = (b.motion_state === 'Moving');
+      const movTag = isMov
+        ? `<span class="tier-badge Moving">&#9889; Moving ${b.velocity_mps != null ? b.velocity_mps + ' m/s' : '&gt;0.5 m/s'}</span>`
+        : '';
+      const movWarn = isMov
+        ? `<br><span style="color:#b45309;font-weight:700;">&#9888; Vật thể chạy nhanh (&gt;0.5 m/s): bật <code>&Delta;t</code> (<kbd>C</kbd>) hoặc gộp <code>±2</code> (<kbd>Space</kbd>) để tránh nhòe hình / lệch tâm.</span>`
+        : '';
+      bar.innerHTML =
+        `<strong>#${activeBoxIdx + 1} ${b.label}</strong> <span class="tier-badge ${b.m45_tier}">${b.m45_tier}</span>${resTag}${movTag} ` +
+        `· <strong>${b.dist_m ?? '?'}m</strong> · Pts: <code>1s:${b.pts_1s ?? '?'}</code> &rarr; <code>5s:${b.pts_5s ?? '?'}</code> / <code>±2:${b.pts_sym ?? '?'}</code> ` +
+        `· Conf: <code>${b.ai_score ?? '?'}</code><br><span style="color:var(--muted);">${b.m45_reason || ''}</span>${movWarn}`;
+    }
+    let activeCamChannel = 'CAM_FRONT';
+
+    function pickBestCameraForBox(b) {
+      if (!b || !curItem || !curItem.caseData.cameras) return activeCamChannel;
+      const cams = curItem.caseData.cameras;
+      let bestCh = null, bestScore = Infinity;
+      for (const [ch, cam] of Object.entries(cams)) {
+        const P = cam.proj;
+        const w = P[2][0]*b.cx + P[2][1]*b.cy + P[2][2]*b.cz + P[2][3];
+        if (w <= 0.5) continue;
+        const u = (P[0][0]*b.cx + P[0][1]*b.cy + P[0][2]*b.cz + P[0][3]) / w;
+        const v = (P[1][0]*b.cx + P[1][1]*b.cy + P[1][2]*b.cz + P[1][3]) / w;
+        const nu = u / (cam.width || 1600), nv = v / (cam.height || 900);
+        const inside = (nu >= 0 && nu <= 1 && nv >= 0 && nv <= 1);
+        const score = (inside ? 0 : 10) + Math.hypot(nu - 0.5, nv - 0.5);
+        if (score < bestScore) { bestScore = score; bestCh = ch; }
+      }
+      return bestCh || activeCamChannel;
+    }
+
+    function setActiveCamera2D(ch, resetView = true) {
+      if (!curItem || !curItem.caseData.cameras || !curItem.caseData.cameras[ch]) return;
+      const changed = (activeCamChannel !== ch);
+      activeCamChannel = ch;
+      const cam = curItem.caseData.cameras[ch];
+      curItem.caseData.cam_channel = ch;
+      curItem.caseData.cam_proj = cam.proj;
+      curItem.caseData.img_width = cam.width;
+      curItem.caseData.img_height = cam.height;
+      const sel = document.getElementById('sel-cam-2d');
+      if (sel) sel.value = ch;
+      const lbl = document.getElementById('cam-sub-lbl');
+      if (lbl) lbl.textContent = ch;
+      if (changed && resetView) { cam2DZoom = 1.0; cam2DPanX = 0; cam2DPanY = 0; }
+      if (camImgCache[ch]) {
+        camImgObj = camImgCache[ch];
+        if (camImgObj.complete && camImgObj.naturalWidth > 0) renderCam();
+      } else {
+        const img = new Image();
+        camImgCache[ch] = img;
+        camImgObj = img;
+        img.onload = () => { if (activeCamChannel === ch) renderCam(); };
+        img.src = cam.image;
+      }
+    }
+
+    function getActiveBox() { return (activeBoxIdx >= 0 && activeBoxIdx < boxes.length) ? boxes[activeBoxIdx] : null; }
+    function getSideFrontBox() { return placingMode && ghostBox ? ghostBox : getActiveBox(); }
+    function boxColor(label, bObj) {
+      if (curItem && curItem.caseData.has_m45_tool && bObj && bObj.m45_tier) {
+        if (bObj.m45_tier === 'Red') return '#ef4444';
+        if (bObj.m45_tier === 'Yellow') return '#f59e0b';
+        if (bObj.m45_tier === 'Green') return '#10b981';
+      }
+      return (CLASS_PRESETS[label] || CLASS_PRESETS.car).color;
+    }
+
+    // =========================================================================
+    // 2. CANVAS RESIZE, PROGRESS BAR, 7-DOF TOGGLE
+    // =========================================================================
+    function syncCanvasSizes() {
+      let changed = false;
+      ['canvas-3d','canvas-top','canvas-side','canvas-front','canvas-cam'].forEach(id => {
+        const cv = document.getElementById(id);
+        const rect = cv.parentElement.getBoundingClientRect();
+        if (rect.width > 10 && rect.height > 10) {
+          const w = Math.round(rect.width), h = Math.round(rect.height);
+          if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; changed = true; }
+        }
+      });
+      return changed;
+    }
+    window.addEventListener('resize', () => {
+      if (document.getElementById('workspace').classList.contains('active')) {
+        syncCanvasSizes(); renderAll();
+      }
+    });
+    if (typeof ResizeObserver !== 'undefined') {
+      let roRaf = null;
+      const canvasRO = new ResizeObserver(() => {
+        if (!document.getElementById('workspace').classList.contains('active')) return;
+        if (roRaf) return;
+        roRaf = requestAnimationFrame(() => {
+          roRaf = null;
+          if (syncCanvasSizes()) renderAll();
+        });
+      });
+      ['canvas-3d','canvas-top','canvas-side','canvas-front','canvas-cam'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el && el.parentElement) canvasRO.observe(el.parentElement);
+      });
+    }
+
+    function toggleDofDrawer() {
+      const dr = document.getElementById('dof-drawer');
+      const open = dr.classList.toggle('open');
+      document.getElementById('btn-toggle-dof').innerHTML = open ? '&#9881; Ẩn 7-DoF' : '&#9881; Mở 7-DoF';
+      requestAnimationFrame(() => { syncCanvasSizes(); renderAll(); });
+    }
+
+    function updateProgressBar() {
+      const total = sessionQueue.length || 1;
+      const doneCount = Object.keys(logsByIdx).length;
+      const pct = Math.round((100 * doneCount) / total);
+      document.getElementById('top-prog-fill').style.width = `${pct}%`;
+      document.getElementById('top-prog-label').textContent = `${doneCount} / ${total} frame (${pct}%)`;
+    }
+
+    // =========================================================================
+    // 3. INIT, SCREEN RECORDING & SESSION START
+    // =========================================================================
+    let recStream = null, mediaRecorder = null, recChunks = [], recordedBlob = null;
+    let recFilename = '', recMimeExt = 'webm', recStartTs = 0, recTickInterval = null;
+    let currentSplitKey = 'A1';
+
+    function formatRecTime(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, '0');
+      const s = String(Math.floor(sec % 60)).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function makeSafeFilePart(str) {
+      return String(str || 'user').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '') || 'user';
+    }
+
+    function downloadRecordedVideo() {
+      if (!recordedBlob) return;
+      const url = URL.createObjectURL(recordedBlob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = recFilename || `video_m45_rec_${makeSafeFilePart(annotator)}_${currentSplitKey}.${recMimeExt}`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+    }
+
+    async function startScreenRecording(splitKey) { return true; }
+    async function _disabledStartScreenRecording(splitKey) {
+      recordedBlob = null;
+      recChunks = [];
+      const btnDlVid = document.getElementById('btn-dl-video');
+      if (btnDlVid) btnDlVid.style.display = 'none';
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+        alert('Không thể bắt đầu vì trình duyệt đang chặn API ghi màn hình (thường do mở trực tiếp file://).\n\nVui lòng đóng tab này và bấm đúp file start_tool.command (Mac) hoặc start_tool.bat (Windows) để mở qua localhost rồi thử lại.');
+        return false;
+      }
+      try {
+        recStream = await navigator.mediaDevices.getDisplayMedia({
+          video: { frameRate: { ideal: 15, max: 24 } },
+          audio: false,
+          preferCurrentTab: true,
+          selfBrowserSurface: 'include',
+        });
+      } catch (err) {
+        alert('Bạn bắt buộc phải cấp quyền ghi màn hình (bấm Chia sẻ / Share) để bắt đầu phiên gán nhãn!');
+        return false;
+      }
+
+      const candidates = [
+        { mime: 'video/webm;codecs=vp9', ext: 'webm' },
+        { mime: 'video/webm;codecs=vp8', ext: 'webm' },
+        { mime: 'video/webm', ext: 'webm' },
+        { mime: 'video/mp4', ext: 'mp4' },
+      ];
+      let chosen = { mime: '', ext: 'webm' };
+      for (const c of candidates) {
+        if (window.MediaRecorder && MediaRecorder.isTypeSupported(c.mime)) { chosen = c; break; }
+      }
+      recMimeExt = chosen.ext;
+      const now = new Date();
+      const stamp = `${now.getFullYear()}${String(now.getMonth()+1).padStart(2,'0')}${String(now.getDate()).padStart(2,'0')}_${String(now.getHours()).padStart(2,'0')}${String(now.getMinutes()).padStart(2,'0')}`;
+      recFilename = `video_m45_rec_${makeSafeFilePart(annotator)}_${splitKey}_${stamp}.${recMimeExt}`;
+
+      try {
+        mediaRecorder = chosen.mime
+          ? new MediaRecorder(recStream, { mimeType: chosen.mime, videoBitsPerSecond: 1800000 })
+          : new MediaRecorder(recStream);
+      } catch (e) {
+        mediaRecorder = new MediaRecorder(recStream);
+      }
+
+      mediaRecorder.ondataavailable = ev => {
+        if (ev.data && ev.data.size > 0) recChunks.push(ev.data);
+      };
+
+      const finishRecBlob = (autoDownload) => {
+        if (recTickInterval) { clearInterval(recTickInterval); recTickInterval = null; }
+        const pill = document.getElementById('pill-rec');
+        if (pill) pill.style.display = 'none';
+        if (recStream) {
+          recStream.getTracks().forEach(t => { try { t.stop(); } catch (_) {} });
+          recStream = null;
+        }
+        if (recChunks.length) {
+          recordedBlob = new Blob(recChunks, { type: chosen.mime || 'video/webm' });
+          const btn = document.getElementById('btn-dl-video');
+          if (btn) {
+            btn.style.display = 'inline-block';
+            btn.textContent = `Tải lại Video Ghi Hình (.${recMimeExt})`;
+          }
+          if (autoDownload) downloadRecordedVideo();
+        }
+        mediaRecorder = null;
+      };
+
+      mediaRecorder._finishRecBlob = finishRecBlob;
+      mediaRecorder.onstop = () => finishRecBlob(mediaRecorder ? mediaRecorder._autoDownload !== false : true);
+
+      const vTrack = recStream.getVideoTracks()[0];
+      if (vTrack) {
+        vTrack.onended = () => {
+          if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+            mediaRecorder._autoDownload = true;
+            mediaRecorder.stop();
+          }
+        };
+      }
+
+      mediaRecorder.start(2000);
+      recStartTs = Date.now();
+      const pill = document.getElementById('pill-rec');
+      if (pill) {
+        pill.style.display = 'inline-block';
+        pill.innerHTML = `<span class="rec-dot"></span>REC 00:00`;
+      }
+      recTickInterval = setInterval(() => {
+        const p = document.getElementById('pill-rec');
+        if (p && mediaRecorder && mediaRecorder.state === 'recording') {
+          p.innerHTML = `<span class="rec-dot"></span>REC ${formatRecTime((Date.now() - recStartTs) / 1000)}`;
+        }
+      }, 1000);
+      return true;
+    }
+
+    function stopScreenRecording(autoDownload = true) {
+      return new Promise(resolve => {
+        if (!mediaRecorder || mediaRecorder.state === 'inactive') {
+          if (recStream) {
+            recStream.getTracks().forEach(t => { try { t.stop(); } catch (_) {} });
+            recStream = null;
+          }
+          resolve();
+          return;
+        }
+        const prevOnStop = mediaRecorder.onstop;
+        mediaRecorder._autoDownload = autoDownload;
+        mediaRecorder.onstop = () => {
+          if (prevOnStop) prevOnStop();
+          resolve();
+        };
+        try { mediaRecorder.stop(); } catch (_) { resolve(); }
+      });
+    }
+
+    function toggleScreenRecordingManual() {
+      if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+        if (confirm('Dừng ghi màn hình và tải file video về ngay bây giờ?')) {
+          stopScreenRecording(true);
+        }
+      }
+    }
+
+    const SESSION_STORE_KEY = 'm45_video_m45_active_session_v1';
+    let persistDebounceTimer = null;
+
+    function persistSessionState(immediate = false) {
+      if (!document.body.classList.contains('in-workspace') || !sessionQueue.length) return;
+      const doWrite = () => {
+        try {
+          const allBoxes = { ...savedBoxesByIdx };
+          if (curItem) allBoxes[currentIdx] = boxes.map(b => ({ ...b }));
+          const payload = {
+            annotator,
+            splitKey: currentSplitKey,
+            currentIdx,
+            logsByIdx,
+            savedBoxesByIdx: allBoxes,
+            updatedAt: Date.now(),
+          };
+          localStorage.setItem(SESSION_STORE_KEY, JSON.stringify(payload));
+        } catch (_) {}
+      };
+      if (immediate) {
+        if (persistDebounceTimer) { clearTimeout(persistDebounceTimer); persistDebounceTimer = null; }
+        doWrite();
+      } else {
+        if (persistDebounceTimer) clearTimeout(persistDebounceTimer);
+        persistDebounceTimer = setTimeout(() => { persistDebounceTimer = null; doWrite(); }, 300);
+      }
+    }
+
+    function loadSavedSessionState() {
+      try {
+        const raw = localStorage.getItem(SESSION_STORE_KEY);
+        if (!raw) return null;
+        const data = JSON.parse(raw);
+        if (!data || !data.annotator || !data.splitKey) return null;
+        const cases = (window.J33_CASES || []).filter(c => c.split === data.splitKey);
+        if (!cases.length || data.currentIdx >= cases.length) return null;
+        return { ...data, totalFrames: cases.length };
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function clearSavedSessionState() {
+      if (persistDebounceTimer) { clearTimeout(persistDebounceTimer); persistDebounceTimer = null; }
+      try { localStorage.removeItem(SESSION_STORE_KEY); } catch (_) {}
+    }
+
+    window.addEventListener('beforeunload', e => {
+      if (document.body.classList.contains('in-workspace')) {
+        persistSessionState(true);
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    });
+
+const VIDEO_ASSIGN_MAP = {"Hùng": "V2", "Thiên": "V1", "Khiêm": "V2", "Đức Anh": "V2", "Đạt": "V1"};
+    function initPage() {
+      const cases = window.J33_CASES || [];
+      const cnt = k => cases.filter(c => c.split === k).length;
+      document.getElementById('loaded-summary').textContent =
+        `Video 1 (scene-0103): ${cnt('V1')} frame · Video 2 (scene-0916): ${cnt('V2')} frame — Tích hợp đầy đủ M45 Studio (1s / 5s / ±2 + Phân luồng Đỏ/Vàng/Xanh). Tự động đảo video ngược với đợt 1.`;
+      const prevName = localStorage.getItem('m45_video_m45_annotator_name');
+      if (prevName) document.getElementById('in-annotator').value = prevName;
+      if (localStorage.getItem('m45_video_m45_last_csv')) {
+        document.getElementById('btn-dl-old').style.display = 'inline-block';
+      }
+      const saved = loadSavedSessionState();
+      const btnResume = document.getElementById('btn-resume-session');
+      if (saved && btnResume) {
+        const doneCnt = Object.keys(saved.logsByIdx || {}).length;
+        btnResume.style.display = 'inline-block';
+        btnResume.textContent = `Khôi phục phiên dở: ${saved.annotator} · ${saved.splitKey} (Frame ${saved.currentIdx + 1}/${saved.totalFrames}, xong ${doneCnt})`;
+      }
+      const hintEl = document.getElementById('rec-env-hint');
+      if (hintEl && location.protocol === 'file:') {
+        hintEl.innerHTML = 'Đang mở bằng <code>file://</code> — nếu trình duyệt không hiện hộp thoại quay màn hình, hãy bấm đúp <code>start_tool.command</code> (Mac) hoặc <code>start_tool.bat</code> (Windows) để tự mở qua <code>localhost</code>.';
+      }
+      const ua = navigator.userAgent || '';
+      const isChrome = /Chrome\//i.test(ua) && !/Edg\/|OPR\/|Opera|Brave/i.test(ua) && (navigator.vendor === 'Google Inc.' || !navigator.vendor);
+      if (!isChrome) {
+        const wb = document.getElementById('chrome-warn-banner');
+        const wu = document.getElementById('chrome-warn-url');
+        if (wu) wu.textContent = location.href;
+        if (wb) wb.style.display = 'block';
+      }
+      bindCanvasEvents();
+      bindSliders();
+    }
+
+    async function resumeSavedSession() {
+      const saved = loadSavedSessionState();
+      if (!saved) { alert('Không tìm thấy phiên làm dở nào để khôi phục.'); return; }
+      annotator = saved.annotator;
+      currentSplitKey = saved.splitKey;
+      localStorage.setItem('m45_video_m45_annotator_name', annotator);
+      sessionQueue = (window.J33_CASES || []).filter(c => c.split === currentSplitKey).map(c => ({ caseData: c, mode: c.mode }));
+      if (!sessionQueue.length) { alert('Không tìm thấy dữ liệu.'); return; }
+
+      const recOk = await startScreenRecording(currentSplitKey);
+      if (!recOk) return;
+
+      logsByIdx = saved.logsByIdx || {};
+      savedBoxesByIdx = saved.savedBoxesByIdx || {};
+      currentIdx = Math.max(0, Math.min(sessionQueue.length - 1, Number(saved.currentIdx) || 0));
+
+      document.body.classList.add('in-workspace');
+      document.getElementById('setup-screen').style.display = 'none';
+      document.getElementById('workspace').classList.add('active');
+      document.getElementById('header-pills').style.display = 'flex';
+      document.getElementById('top-progress-wrap').style.display = 'flex';
+      document.getElementById('pill-annotator').textContent = annotator;
+      updateProgressBar();
+      requestAnimationFrame(() => { syncCanvasSizes(); loadCaseAt(currentIdx); });
+    }
+
+    async function startSession() {
+      const nameIn = document.getElementById('in-annotator').value.trim();
+      if (!nameIn || !VIDEO_ASSIGN_MAP[nameIn]) {
+        alert('Vui lòng chọn đúng tên của bạn trước khi bắt đầu!');
+        document.getElementById('in-annotator').focus();
+        return;
+      }
+      annotator = nameIn;
+      localStorage.setItem('m45_video_m45_annotator_name', annotator);
+      const splitKey = VIDEO_ASSIGN_MAP[nameIn];
+      currentSplitKey = splitKey;
+      sessionQueue = (window.J33_CASES || []).filter(c => c.split === splitKey).map(c => ({ caseData: c, mode: c.mode }));
+      if (!sessionQueue.length) { alert('Không tìm thấy dữ liệu.'); return; }
+
+      const recOk = await startScreenRecording(splitKey);
+      if (!recOk) return;
+
+      clearSavedSessionState();
+      logsByIdx = {}; savedBoxesByIdx = {}; currentIdx = 0;
+      document.body.classList.add('in-workspace');
+      document.getElementById('setup-screen').style.display = 'none';
+      document.getElementById('workspace').classList.add('active');
+      document.getElementById('header-pills').style.display = 'flex';
+      document.getElementById('top-progress-wrap').style.display = 'flex';
+      document.getElementById('pill-annotator').textContent = annotator;
+      updateProgressBar();
+      requestAnimationFrame(() => { syncCanvasSizes(); loadCaseAt(0); });
+    }
+
+    function startDemoMode(splitKey = 'V1') {
+      const targetSplit = (splitKey === 'V2') ? 'V2' : 'V1';
+      annotator = 'Demo';
+      currentSplitKey = targetSplit;
+      sessionQueue = (window.J33_CASES || []).filter(c => c.split === targetSplit).map(c => ({ caseData: c, mode: c.mode }));
+      if (!sessionQueue.length) {
+        sessionQueue = (window.J33_CASES || []).map(c => ({ caseData: c, mode: c.mode }));
+      }
+      if (!sessionQueue.length) { alert('Không tìm thấy dữ liệu demo.'); return; }
+      logsByIdx = {}; savedBoxesByIdx = {}; currentIdx = 0;
+      document.body.classList.add('in-workspace');
+      document.getElementById('setup-screen').style.display = 'none';
+      document.getElementById('workspace').classList.add('active');
+      document.getElementById('header-pills').style.display = 'flex';
+      document.getElementById('top-progress-wrap').style.display = 'flex';
+      const b1 = document.getElementById('btn-demo-v1');
+      const b2 = document.getElementById('btn-demo-v2');
+      if (b1 && b2) {
+        b1.style.background = (targetSplit === 'V1') ? '#0f172a' : '#f8fafc';
+        b1.style.color = (targetSplit === 'V1') ? '#ffffff' : '#0f172a';
+        b2.style.background = (targetSplit === 'V2') ? '#0f172a' : '#f8fafc';
+        b2.style.color = (targetSplit === 'V2') ? '#ffffff' : '#0f172a';
+      }
+      updateProgressBar();
+      requestAnimationFrame(() => { syncCanvasSizes(); loadCaseAt(0); });
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const params = new URLSearchParams(window.location.search);
+      const demoParam = (params.get('demo') || 'V1').toUpperCase();
+      setTimeout(() => startDemoMode(demoParam === 'V2' ? 'V2' : 'V1'), 80);
+    });
+
+    function reset3DCamera() {
+      const vc = curItem ? curItem.caseData.view_center : { x: 0, y: 12 };
+      const b = getActiveBox();
+      panX = b ? b.cx : vc.x; panY = b ? b.cy : vc.y; panZ = b ? b.cz : 0.0;
+      camYaw = -0.35; camPitch = 0.55; camDist = b ? 14.0 : 26.0;
+      render3D();
+    }
+
+    function focusOnBox(i) {
+      if (i < 0 || i >= boxes.length) return;
+      selectBox(i);
+      const b = boxes[i];
+      panX = b.cx; panY = b.cy; panZ = b.cz;
+      camDist = Math.max(6.5, Math.max(b.l, b.w, b.h) * 2.5);
+      bevCenter = { x: b.cx, y: b.cy };
+      bevHalf = Math.max(5.5, Math.max(b.l, b.w) * 1.9);
+      sidePanU = 0; sidePanZ = 0; frontPanU = 0; frontPanZ = 0;
+      orthoSpan = Math.max(3.2, Math.max(b.l, b.w, b.h) * 0.95);
+      renderAll();
+    }
+
+    // #5: Focus all 4 views onto a clicked point (x, y) while in placing mode!
+    function focusOnArea(x, y) {
+      panX = x; panY = y; panZ = -0.6;
+      camDist = Math.max(8.5, Math.min(15.0, camDist * 0.65));
+      bevCenter = { x, y };
+      bevHalf = Math.max(6.5, Math.min(11.0, bevHalf * 0.72));
+      sidePanU = 0; sidePanZ = 0; frontPanU = 0; frontPanZ = 0;
+      orthoSpan = 4.5;
+      if (ghostBox) { ghostBox.cx = x; ghostBox.cy = y; }
+      renderAll();
+    }
+
+    // #4: Ghost Cuboid Placement Mode
+    function setPlacingMode(on) {
+      placingMode = on;
+      const btn = document.getElementById('btn-add-cuboid');
+      const pill = document.getElementById('pill-placing');
+      if (on) {
+        const cls = document.getElementById('sel-class').value;
+        const pr = CLASS_PRESETS[cls] || CLASS_PRESETS.car;
+        ghostBox = { label: cls, cx: bevCenter.x, cy: bevCenter.y, cz: -0.6, w: pr.w, l: pr.l, h: pr.h, yaw: 1.57 };
+        btn.className = 'amber-btn';
+        btn.innerHTML = 'Hủy đặt (<kbd>Esc</kbd>)';
+        pill.style.display = 'inline-block';
+      } else {
+        ghostBox = null;
+        btn.className = 'indigo-btn';
+        btn.innerHTML = '+ Thêm Cuboid (<kbd>N</kbd>)';
+        pill.style.display = 'none';
+      }
+      renderAll();
+    }
+    function togglePlacingMode() { setPlacingMode(!placingMode); }
+
+    function commitGhostBox(cx, cy) {
+      if (!placingMode || !ghostBox) return;
+      pushUndoSnapshot();
+      const placed = { ...ghostBox };
+      if (cx !== undefined) placed.cx = cx;
+      if (cy !== undefined) placed.cy = cy;
+      boxes.push(placed);
+      activeBoxIdx = boxes.length - 1;
+      setPlacingMode(false);
+      markInteraction();
+      renderObjectList(); syncSlidersFromBox();
+      focusOnBox(activeBoxIdx);
+    }
+
+    // =========================================================================
+    // 4. LOAD CASE & TIMER
+    // =========================================================================
+    function loadCaseAt(idx) {
+      if (idx >= sessionQueue.length) { finishSession(); return; }
+      currentIdx = idx;
+      curItem = sessionQueue[idx];
+      setPlacingMode(false);
+      const c = curItem.caseData;
+      sweepMode = '1s'; sweepSwitchCount = 0;
+      curPts = c.points || [];
+      undoStack = []; interactionCount = 0; undoCount = 0;
+      sidePanU = 0; sidePanZ = 0; frontPanU = 0; frontPanZ = 0;
+      bevHalf = 26.0; orthoSpan = 5.0;
+      cam2DZoom = 1.0; cam2DPanX = 0; cam2DPanY = 0;
+
+      bevCenter = { x: c.view_center.x, y: c.view_center.y };
+      panX = c.view_center.x; panY = c.view_center.y; panZ = 0.0;
+      camYaw = -0.35; camPitch = 0.62; camDist = 34.0;
+
+      initialPrelabels = (c.prelabels || []).map(p => ({ ...p }));
+      if (savedBoxesByIdx[idx]) {
+        boxes = savedBoxesByIdx[idx].map(p => ({ ...p }));
+        activeBoxIdx = boxes.length ? 0 : -1;
+      } else if (c.prelabels && c.prelabels.length) {
+        boxes = c.prelabels.map(p => ({ ...p }));
+        activeBoxIdx = 0;
+      } else {
+        boxes = []; activeBoxIdx = -1;
+      }
+
+      document.getElementById('case-note').value = logsByIdx[idx] ? (logsByIdx[idx].rawNote || '') : '';
+      document.getElementById('btn-prev').disabled = (idx === 0);
+      const nRed = boxes.filter(b => b.m45_tier === 'Red').length;
+      const nRes = boxes.filter(b => b.rescued).length;
+      const nMov = boxes.filter(b => b.motion_state === 'Moving').length;
+      document.getElementById('task-mode-title').textContent =
+        `${c.split} · M45 (${boxes.length} hộp · ${nRed} Red · ${nRes} Rescued · ${nMov}⚡)`;
+      setSweepMode('1s');
+
+      document.getElementById('pill-case').textContent = `${c.case_id} (${idx + 1}/${sessionQueue.length})`;
+      const btnPins = document.getElementById('btn-toggle-pins');
+      if (btnPins) {
+        const isSetA = (c.split === 'A1' || c.split === 'A2');
+        btnPins.style.display = isSetA ? 'inline-block' : 'none';
+        btnPins.innerHTML = showTargetPins ? 'Ẩn gợi ý (<kbd>H</kbd>)' : 'Hiện gợi ý (<kbd>H</kbd>)';
+      }
+      document.getElementById('cam-sub-lbl').textContent = c.cam_channel;
+      document.getElementById('pill-ops').textContent = 'Ops: 0';
+      updateProgressBar(); renderObjectList(); syncSlidersFromBox(); updateConfirmButton();
+      persistSessionState(true);
+
+      timerRunning = false; tStart = 0; tFirstEdit = null; pausedMs = 0; pauseBeganAt = null;
+      document.getElementById('pill-timer').textContent = 'Đang tải...';
+      document.getElementById('pill-paused').textContent = 'Paused: 0.00s';
+
+      camImgCache = {};
+      if (c.cameras) {
+        const initCh = (boxes.length && activeBoxIdx >= 0) ? pickBestCameraForBox(boxes[activeBoxIdx]) : 'CAM_FRONT';
+        activeCamChannel = initCh;
+        const initCam = c.cameras[initCh] || c.cameras.CAM_FRONT;
+        c.cam_channel = initCh; c.cam_proj = initCam.proj; c.img_width = initCam.width; c.img_height = initCam.height;
+        const sel2d = document.getElementById('sel-cam-2d');
+        if (sel2d) sel2d.value = initCh;
+        Object.entries(c.cameras).forEach(([ch, camInfo]) => {
+          const im = new Image();
+          camImgCache[ch] = im;
+          if (ch === initCh) {
+            camImgObj = im;
+            const onReady = () => {
+              syncCanvasSizes(); renderAll();
+              requestAnimationFrame(() => {
+                tStart = performance.now(); lastActivityAt = tStart; timerRunning = true;
+                startClockLoop();
+              });
+            };
+            im.onload = onReady; im.onerror = onReady;
+          } else {
+            im.onload = () => { if (activeCamChannel === ch) renderCam(); };
+          }
+          im.src = camInfo.image;
+        });
+      } else {
+        camImgObj = new Image();
+        const onReady = () => {
+          syncCanvasSizes(); renderAll();
+          requestAnimationFrame(() => {
+            tStart = performance.now(); lastActivityAt = tStart; timerRunning = true;
+            startClockLoop();
+          });
+        };
+        camImgObj.onload = onReady; camImgObj.onerror = onReady;
+        camImgObj.src = c.cam_image;
+      }
+    }
+
+    function startClockLoop() { /* Disabled in Live Demo */ }
+    function recordActivity() {}
+    function enterPause(title, reason) { /* Disabled in Live Demo */ }
+    function manualPause() { /* Disabled in Live Demo */ }
+    function resumeFromPause() {}
+    window.addEventListener('blur', () => { if (timerRunning && pauseBeganAt === null) enterPause('Tự động tạm dừng (Mất focus)', 'Cửa sổ mất focus.'); });
+
+    // =========================================================================
+    // 5. MULTI-CUBOID MANAGEMENT
+    // =========================================================================
+    function wrapAngle(a) { while (a > Math.PI) a -= 2*Math.PI; while (a < -Math.PI) a += 2*Math.PI; return a; }
+    function pushUndoSnapshot() {
+      undoStack.push({ boxes: boxes.map(b => ({ ...b })), activeBoxIdx });
+      if (undoStack.length > 40) undoStack.shift();
+    }
+    function markInteraction() {
+      recordActivity();
+      if (tFirstEdit === null && timerRunning) tFirstEdit = performance.now();
+      interactionCount++;
+      document.getElementById('pill-ops').textContent = `Ops: ${interactionCount}`;
+      updateConfirmButton();
+      persistSessionState(false);
+    }
+
+    function selectBox(i) {
+      if (i < 0 || i >= boxes.length) return;
+      recordActivity(); activeBoxIdx = i;
+      sidePanU = 0; sidePanZ = 0; frontPanU = 0; frontPanZ = 0;
+      document.getElementById('sel-class').value = boxes[i].label || 'car';
+      if (curItem && curItem.caseData.cameras) {
+        setActiveCamera2D(pickBestCameraForBox(boxes[i]), true);
+      }
+      renderObjectList(); syncSlidersFromBox(); renderAll();
+    }
+    function deselectBox() {
+      if (activeBoxIdx === -1) return;
+      recordActivity(); activeBoxIdx = -1;
+      hover3DHandle = null;
+      renderObjectList(); syncSlidersFromBox(); renderAll();
+    }
+    function deleteBox(i, ev) {
+      if (ev) ev.stopPropagation();
+      if (i < 0 || i >= boxes.length) return;
+      pushUndoSnapshot(); boxes.splice(i, 1);
+      activeBoxIdx = boxes.length ? Math.min(i, boxes.length - 1) : -1;
+      markInteraction(); renderObjectList(); syncSlidersFromBox(); renderAll();
+    }
+    function changeActiveClass() {
+      const cls = document.getElementById('sel-class').value;
+      if (placingMode && ghostBox) {
+        const pr = CLASS_PRESETS[cls] || CLASS_PRESETS.car;
+        ghostBox.label = cls; ghostBox.w = pr.w; ghostBox.l = pr.l; ghostBox.h = pr.h;
+        renderAll(); return;
+      }
+      const b = getActiveBox(); if (!b) return;
+      pushUndoSnapshot(); b.label = cls;
+      markInteraction(); renderObjectList(); renderAll();
+    }
+    function undoEdit() {
+      if (!undoStack.length) return;
+      recordActivity(); const snap = undoStack.pop();
+      boxes = snap.boxes; activeBoxIdx = snap.activeBoxIdx; undoCount++;
+      renderObjectList(); syncSlidersFromBox(); updateConfirmButton(); renderAll();
+      persistSessionState(false);
+    }
+
+    function renderObjectList() {
+      document.getElementById('pill-boxes').textContent = `Cuboids: ${boxes.length}`;
+      const el = document.getElementById('obj-list');
+      if (!boxes.length) {
+        el.innerHTML = '<span style="font-size:10.5px;color:var(--muted);padding:1px 4px;">Chưa có hộp — bấm <kbd>N</kbd> để đặt hộp theo chuột.</span>';
+        return;
+      }
+      el.innerHTML = '';
+      boxes.forEach((b, i) => {
+        if (!isBoxVisibleByFilter(b)) return;
+        const chip = document.createElement('div');
+        chip.className = 'obj-chip' + (i === activeBoxIdx ? ' active' : '');
+        chip.onclick = () => focusOnBox(i);
+        const ptsTxt = (b.pts_1s !== undefined) ? ` ${b.pts_1s}→${b.pts_5s}p` : '';
+        const resTxt = b.rescued ? ' ★' : '';
+        const movTxt = (b.motion_state === 'Moving') ? ' ⚡' : '';
+        chip.title = (b.m45_reason || 'Click để focus hộp này') + (b.motion_state === 'Moving' ? ` | Moving ${b.velocity_mps ?? '>0.5'} m/s` : '');
+        chip.innerHTML = `<span class="dot" style="background:${boxColor(b.label, b)}"></span>#${i + 1} ${b.label}${ptsTxt}${resTxt}${movTxt}<span class="del" title="Xóa">&times;</span>`;
+        chip.querySelector('.del').onclick = (ev) => deleteBox(i, ev);
+        el.appendChild(chip);
+      });
+      updateM45InfoBar();
+    }
+
+    function isPrelabelsModified() {
+      if (boxes.length !== initialPrelabels.length) return true;
+      const eps = 1e-3;
+      for (let i = 0; i < boxes.length; i++) {
+        const a = boxes[i], b = initialPrelabels[i];
+        if (a.label!==b.label || Math.abs(a.cx-b.cx)>eps || Math.abs(a.cy-b.cy)>eps || Math.abs(a.cz-b.cz)>eps ||
+            Math.abs(a.w-b.w)>eps || Math.abs(a.l-b.l)>eps || Math.abs(a.h-b.h)>eps || Math.abs(wrapAngle(a.yaw-b.yaw))>0.005)
+          return true;
+      }
+      return false;
+    }
+
+    function updateConfirmButton() {
+      const btn = document.getElementById('btn-confirm');
+      if (!boxes.length) { btn.disabled = true; btn.innerHTML = 'Thêm hộp (<kbd>N</kbd>) trước'; return; }
+      btn.disabled = false;
+      if (curItem && curItem.caseData.prelabels && curItem.caseData.prelabels.length) {
+        btn.innerHTML = isPrelabelsModified() ? 'Lưu &amp; Tiếp (<kbd>F</kbd>) &rarr;' : 'Accept (<kbd>F</kbd>) &rarr;';
+      } else {
+        btn.innerHTML = 'Frame tiếp (<kbd>F</kbd>) &rarr;';
+      }
+    }
+
+    function syncSlidersFromBox() {
+      const b = getActiveBox();
+      ['cx','cy','cz','w','l','h','yaw'].forEach(k => document.getElementById('sl-' + k).disabled = !b);
+      if (!b) return;
+      ['cx','cy','cz','w','l','h'].forEach(k => {
+        document.getElementById('sl-' + k).value = b[k];
+        document.getElementById('val-' + k).textContent = b[k].toFixed(2);
+      });
+      const deg = Math.round(wrapAngle(b.yaw) * 180 / Math.PI);
+      document.getElementById('sl-yaw').value = deg;
+      document.getElementById('val-yaw').textContent = `${deg}°`;
+    }
+
+    function bindSliders() {
+      ['cx','cy','cz','w','l','h','yaw'].forEach(k => {
+        const el = document.getElementById('sl-' + k);
+        el.addEventListener('pointerdown', () => pushUndoSnapshot());
+        el.addEventListener('input', () => {
+          const b = getActiveBox(); if (!b) return;
+          const v = parseFloat(el.value);
+          b[k] = (k === 'yaw') ? (v * Math.PI / 180) : v;
+          markInteraction(); syncSlidersFromBox(); renderAll();
+        });
+      });
+    }
+
+    // =========================================================================
+    // 6. SCORING & NAVIGATION
+    // =========================================================================
+    function boxCorners2D(b) {
+      const hl = b.l/2, hw = b.w/2, c = Math.cos(b.yaw), s = Math.sin(b.yaw);
+      return [[hl, hw], [hl, -hw], [-hl, -hw], [-hl, hw]].map(([lx, ly]) => [b.cx + lx*c - ly*s, b.cy + lx*s + ly*c]);
+    }
+    function boxCorners3D(b) {
+      const c2 = boxCorners2D(b), z0 = b.cz - b.h/2, z1 = b.cz + b.h/2;
+      return [...c2.map(([x, y]) => [x, y, z0]), ...c2.map(([x, y]) => [x, y, z1])];
+    }
+    function polyArea(pts) {
+      if (pts.length < 3) return 0; let a = 0;
+      for (let i = 0; i < pts.length; i++) { const [x1,y1]=pts[i], [x2,y2]=pts[(i+1)%pts.length]; a += x1*y2 - x2*y1; }
+      return Math.abs(a) / 2;
+    }
+    function clipPoly(subject, clip) {
+      let out = subject.slice();
+      for (let i = 0; i < clip.length; i++) {
+        const A = clip[i], B = clip[(i+1)%clip.length], inp = out; out = [];
+        if (!inp.length) break;
+        const inside = P => ((B[0]-A[0])*(P[1]-A[1]) - (B[1]-A[1])*(P[0]-A[0])) <= 0;
+        const intersect = (S, E) => {
+          const dc=[A[0]-B[0],A[1]-B[1]], dp=[S[0]-E[0],S[1]-E[1]], n1=A[0]*B[1]-A[1]*B[0], n2=S[0]*E[1]-S[1]*E[0], d=dc[0]*dp[1]-dc[1]*dp[0];
+          return Math.abs(d)<1e-12 ? E : [(n1*dp[0]-n2*dc[0])/d, (n1*dp[1]-n2*dc[1])/d];
+        };
+        let S = inp[inp.length-1];
+        for (const E of inp) { if (inside(E)) { if (!inside(S)) out.push(intersect(S,E)); out.push(E); } else if (inside(S)) out.push(intersect(S,E)); S = E; }
+      }
+      return out;
+    }
+    function compute3DIoU(b1, b2) {
+      const inter2D = polyArea(clipPoly(boxCorners2D(b1), boxCorners2D(b2))); if (inter2D <= 0) return 0;
+      const interZ = Math.max(0, Math.min(b1.cz+b1.h/2, b2.cz+b2.h/2) - Math.max(b1.cz-b1.h/2, b2.cz-b2.h/2));
+      const iv = inter2D * interZ, u = b1.w*b1.l*b1.h + b2.w*b2.l*b2.h - iv;
+      return u > 0 ? iv / u : 0;
+    }
+    function evaluateFrameAgainstGT(drawnBoxes, gtList) {
+      if (!drawnBoxes.length || !gtList.length) return { meanIoU: 0, meanYaw: 0 };
+      let sI = 0, sY = 0;
+      drawnBoxes.forEach(b => {
+        let best = gtList[0], bd = Infinity;
+        gtList.forEach(g => { const d = Math.hypot(b.cx-g.cx, b.cy-g.cy); if (d < bd) { bd = d; best = g; } });
+        sI += compute3DIoU(b, best);
+        sY += Math.abs(wrapAngle(b.yaw - best.yaw)) * 180 / Math.PI;
+      });
+      return { meanIoU: sI / drawnBoxes.length, meanYaw: sY / drawnBoxes.length };
+    }
+
+    function saveCurrentFrameLog() {
+      const tSubmit = performance.now();
+      const activeSec = Math.max(0.01, (tSubmit - tStart - pausedMs)/1000);
+      const thinkSec = tFirstEdit !== null ? Math.min(activeSec, Math.max(0, (tFirstEdit - tStart)/1000)) : activeSec;
+      const editSec = Math.max(0, activeSec - thinkSec), pauseSec = pausedMs/1000;
+      const c = curItem.caseData;
+      const { meanIoU, meanYaw } = evaluateFrameAgainstGT(boxes, c.gt_hidden_list || []);
+      const editedBox = (c.prelabels && c.prelabels.length) ? (isPrelabelsModified() ? 1 : 0) : 1;
+      const rawNote = document.getElementById('case-note').value.trim();
+      const extras = [`n_boxes=${boxes.length}`];
+      if (c.is_rain) extras.push('rain=1');
+      if (undoCount > 0) extras.push(`undo=${undoCount}`);
+      if (sweepSwitchCount > 0) extras.push(`sweep_sw=${sweepSwitchCount}`);
+      const fullNote = rawNote ? `${rawNote} | ${extras.join(', ')}` : extras.join(', ');
+
+      savedBoxesByIdx[currentIdx] = boxes.map(b => ({ ...b }));
+      const prev = logsByIdx[currentIdx];
+      logsByIdx[currentIdx] = {
+        annotator, case_id: c.case_id, part: c.part, mode: curItem.mode, is_warmup: c.is_warmup,
+        active_seconds: Number(((prev ? prev.active_seconds : 0) + activeSec).toFixed(2)),
+        thinking_sec: Number((prev ? prev.thinking_sec : thinkSec).toFixed(2)),
+        editing_sec: Number(((prev ? prev.editing_sec : 0) + editSec).toFixed(2)),
+        paused_seconds: Number(((prev ? prev.paused_seconds : 0) + pauseSec).toFixed(2)),
+        interaction_count: (prev ? prev.interaction_count : 0) + interactionCount,
+        edited_box: editedBox, yaw_diff_deg: Number(meanYaw.toFixed(2)), iou_3d: Number(meanIoU.toFixed(4)),
+        note: fullNote, rawNote,
+      };
+      localStorage.setItem('m45_video_m45_last_csv', buildCSV(getOrderedLogs()));
+      persistSessionState(true);
+      updateProgressBar();
+    }
+
+    function confirmAndNext() {
+      if (!boxes.length || !timerRunning) return;
+      if (currentIdx >= sessionQueue.length - 1) {
+        if (!confirm(`Bạn đang ở frame cuối (${sessionQueue.length}/${sessionQueue.length}). Xác nhận kết thúc phiên và tự động xuất Video + CSV + XML?`)) {
+          return;
+        }
+      }
+      timerRunning = false; if (rafTimer) cancelAnimationFrame(rafTimer);
+      saveCurrentFrameLog(); loadCaseAt(currentIdx + 1);
+    }
+    function goPrevFrame() {
+      if (currentIdx <= 0) return;
+      if (pauseBeganAt !== null) resumeFromPause();
+      timerRunning = false; if (rafTimer) cancelAnimationFrame(rafTimer);
+      if (curItem) savedBoxesByIdx[currentIdx] = boxes.map(b => ({ ...b }));
+      loadCaseAt(currentIdx - 1);
+    }
+    function getOrderedLogs() { return Object.keys(logsByIdx).map(Number).sort((a,b)=>a-b).map(k=>logsByIdx[k]); }
+
+    // =========================================================================
+    // 7. #6 SINGLE-EDGE RESIZE & #7 DIAGONAL 4-EDGE RESIZE HELPERS
+    // =========================================================================
+    function applySingleEdgeResizeXY(b, orig, mode, hitX, hitY) {
+      const c = Math.cos(orig.yaw), s = Math.sin(orig.yaw);
+      const dx = hitX - orig.cx, dy = hitY - orig.cy;
+      const lx = dx * c + dy * s;       // signed local X
+      const ly = -dx * s + dy * c;      // signed local Y
+      if (mode === 'len+') {
+        const backX = -orig.l / 2;
+        const frontX = Math.max(backX + 0.3, Math.min(backX + 14.0, lx));
+        const shiftX = (frontX + backX) / 2;
+        b.l = frontX - backX;
+        b.cx = orig.cx + shiftX * c; b.cy = orig.cy + shiftX * s;
+      } else if (mode === 'len-') {
+        const frontX = orig.l / 2;
+        const backX = Math.min(frontX - 0.3, Math.max(frontX - 14.0, lx));
+        const shiftX = (frontX + backX) / 2;
+        b.l = frontX - backX;
+        b.cx = orig.cx + shiftX * c; b.cy = orig.cy + shiftX * s;
+      } else if (mode === 'wid+') {
+        const rightY = -orig.w / 2;
+        const leftY = Math.max(rightY + 0.3, Math.min(rightY + 4.5, ly));
+        const shiftY = (leftY + rightY) / 2;
+        b.w = leftY - rightY;
+        b.cx = orig.cx - shiftY * s; b.cy = orig.cy + shiftY * c;
+      } else if (mode === 'wid-') {
+        const leftY = orig.w / 2;
+        const rightY = Math.min(leftY - 0.3, Math.max(leftY - 4.5, ly));
+        const shiftY = (leftY + rightY) / 2;
+        b.w = leftY - rightY;
+        b.cx = orig.cx - shiftY * s; b.cy = orig.cy + shiftY * c;
+      } else if (mode === 'corner') {
+        // #7: Diagonal corner drag resizes ALL 4 edges symmetrically around center!
+        b.l = Math.max(0.3, Math.min(14.0, Math.abs(lx) * 2));
+        b.w = Math.max(0.3, Math.min(4.5, Math.abs(ly) * 2));
+        b.cx = orig.cx; b.cy = orig.cy;
+      }
+    }
+
+    // =========================================================================
+    // 8. RENDERING (3D, TOP, SIDE, FRONT, CAMERA 2D)
+    // =========================================================================
+    function zColor(z) {
+      const t = Math.max(0, Math.min(1, (z + 2.0) / 4.5));
+      return `rgb(${Math.round(60 + 195*t)},${Math.round(180 + 60*(1 - Math.abs(t-0.5)*2))},${Math.round(255*(1-t))})`;
+    }
+    function buildBoxPointCheckers() {
+      return boxes.map(b => {
+        const hl = b.l / 2 + 0.25, hw = b.w / 2 + 0.25, hh = b.h / 2 + 0.25;
+        return {
+          cx: b.cx, cy: b.cy, cz: b.cz,
+          hl, hw, hh,
+          r2: hl * hl + hw * hw,
+          c: Math.cos(-b.yaw), s: Math.sin(-b.yaw),
+        };
+      });
+    }
+    function isObjectPoint(p, checkers) {
+      const px = p[0], py = p[1], pz = p[2];
+      for (let j = 0; j < checkers.length; j++) {
+        const ck = checkers[j];
+        const dz = pz - ck.cz;
+        if (dz < -ck.hh || dz > ck.hh) continue;
+        const dx = px - ck.cx, dy = py - ck.cy;
+        if (dx * dx + dy * dy > ck.r2) continue;
+        const lx = dx * ck.c - dy * ck.s;
+        if (lx < -ck.hl || lx > ck.hl) continue;
+        const ly = dx * ck.s + dy * ck.c;
+        if (ly >= -ck.hw && ly <= ck.hw) return true;
+      }
+      return false;
+    }
+    function drawArrowHead(ctx, x1, y1, x2, y2, size, color) {
+      const ang = Math.atan2(y2 - y1, x2 - x1);
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - size * Math.cos(ang - 0.42), y2 - size * Math.sin(ang - 0.42));
+      ctx.lineTo(x2 - size * Math.cos(ang + 0.42), y2 - size * Math.sin(ang + 0.42));
+      ctx.closePath();
+      ctx.fill();
+    }
+    let showTargetPins = true;
+    function toggleTargetPins() {
+      showTargetPins = !showTargetPins;
+      const btn = document.getElementById('btn-toggle-pins');
+      if (btn) btn.innerHTML = showTargetPins ? 'Ẩn gợi ý (<kbd>H</kbd>)' : 'Hiện gợi ý (<kbd>H</kbd>)';
+      renderAll();
+    }
+    function getSetATargetPins() {
+      if (!showTargetPins || !curItem) return [];
+      const sp = curItem.caseData.split;
+      if (sp !== 'A1' && sp !== 'A2') return [];
+      return (curItem.caseData.gt_hidden_list || []).map((g, i) => {
+        const seed = (i+1)*1.618 + g.cx*0.37 + g.cy*0.73;
+        return { idx: i+1, x: g.cx + Math.sin(seed*12.9898)*0.45, y: g.cy + Math.cos(seed*78.233)*0.45, z: g.cz };
+      });
+    }
+    function renderAll() { render3D(); renderTop(); renderSide(); renderFront(); renderCam(); }
+
+    function get3DCamera(cv) {
+      const W = cv.width, H = cv.height;
+      const cy = Math.cos(camYaw), sy = Math.sin(camYaw), cp = Math.cos(camPitch), sp = Math.sin(camPitch);
+      const eyeX = panX + camDist*cp*sy, eyeY = panY - camDist*cp*cy, eyeZ = panZ + camDist*sp;
+      const fLen = Math.hypot(panX-eyeX, panY-eyeY, panZ-eyeZ) || 1;
+      const fx = (panX-eyeX)/fLen, fy = (panY-eyeY)/fLen, fz = (panZ-eyeZ)/fLen;
+      let rx = fy, ry = -fx; const rLen = Math.hypot(rx, ry) || 1; rx /= rLen; ry /= rLen;
+      const ux = ry*fz, uy = -rx*fz, uz = rx*fy - ry*fx;
+      const fov = Math.min(W, H) * 1.15;
+      const project = (x, y, z) => {
+        const dx = x-eyeX, dy = y-eyeY, dz = z-eyeZ, depth = dx*fx + dy*fy + dz*fz;
+        if (depth < 0.4) return null;
+        return [W/2 + ((dx*rx + dy*ry)*fov)/depth, H/2 - ((dx*ux + dy*uy + dz*uz)*fov)/depth, depth];
+      };
+      const rayOnZPlane = (sx, sy, zPlane) => {
+        const nx = (sx - W/2)/fov, ny = (H/2 - sy)/fov;
+        const dx = fx + nx*rx + ny*ux, dy = fy + nx*ry + ny*uy, dz = fz + ny*uz;
+        if (Math.abs(dz) < 1e-4) return null;
+        const t = (zPlane - eyeZ) / dz;
+        return (t < 0.2 || t > 250) ? null : [eyeX + t*dx, eyeY + t*dy];
+      };
+      return { W, H, eyeX, eyeY, eyeZ, fx, fy, fz, rx, ry, ux, uy, uz, fov, project, rayOnZPlane };
+    }
+
+    function get3DHandles(b, cam) {
+      if (!b) return [];
+      const c = Math.cos(b.yaw), s = Math.sin(b.yaw), hl = b.l/2, hw = b.w/2;
+      const pts3 = [
+        { mode: 'move',   color: '#ffffff', r: 7,   hitR: 12, p: [b.cx, b.cy, b.cz] },
+        { mode: 'yaw',    color: '#f43f5e', r: 6.5, hitR: 11, p: [b.cx + c*(hl+1.8), b.cy + s*(hl+1.8), b.cz] },
+        { mode: 'len+',   color: '#fb7185', r: 5,   hitR: 9,  p: [b.cx + c*hl, b.cy + s*hl, b.cz] },
+        { mode: 'len-',   color: '#38bdf8', r: 5,   hitR: 9,  p: [b.cx - c*hl, b.cy - s*hl, b.cz] },
+        { mode: 'wid+',   color: '#38bdf8', r: 5,   hitR: 9,  p: [b.cx - s*hw, b.cy + c*hw, b.cz] },
+        { mode: 'wid-',   color: '#38bdf8', r: 5,   hitR: 9,  p: [b.cx + s*hw, b.cy - c*hw, b.cz] },
+        { mode: 'top',    color: '#facc15', r: 5.5, hitR: 9,  p: [b.cx, b.cy, b.cz + b.h/2] },
+        { mode: 'bot',    color: '#facc15', r: 5.5, hitR: 9,  p: [b.cx, b.cy, b.cz - b.h/2] },
+        // #7: 4 Diagonal corner handles (mid-height) for uniform 4-edge scaling
+        { mode: 'corner', color: '#f97316', r: 4.5, hitR: 8.5, p: [b.cx + hl*c - hw*s, b.cy + hl*s + hw*c, b.cz] },
+        { mode: 'corner', color: '#f97316', r: 4.5, hitR: 8.5, p: [b.cx + hl*c + hw*s, b.cy + hl*s - hw*c, b.cz] },
+        { mode: 'corner', color: '#f97316', r: 4.5, hitR: 8.5, p: [b.cx - hl*c + hw*s, b.cy - hl*s - hw*c, b.cz] },
+        { mode: 'corner', color: '#f97316', r: 4.5, hitR: 8.5, p: [b.cx - hl*c - hw*s, b.cy - hl*s + hw*c, b.cz] },
+      ];
+      return pts3.map(h => {
+        const sp = cam.project(h.p[0], h.p[1], h.p[2]);
+        return sp ? { ...h, sx: sp[0], sy: sp[1], depth: sp[2] } : null;
+      }).filter(Boolean);
+    }
+
+    function draw3DWireframe(ctx, b, project, col, lw, dashed = false) {
+      const edges = [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+      const verts = boxCorners3D(b).map(([x, y, z]) => project(x, y, z));
+      if (dashed) ctx.setLineDash([5, 4]);
+      edges.forEach(([i, j]) => {
+        const a = verts[i], c = verts[j]; if (!a || !c) return;
+        const isFront = (i===0&&j===1)||(i===4&&j===5)||(i===0&&j===4)||(i===1&&j===5);
+        ctx.strokeStyle = isFront ? '#fb7185' : col;
+        ctx.lineWidth = isFront ? lw + 0.6 : lw;
+        ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(c[0], c[1]); ctx.stroke();
+      });
+      // KITTI front-face X-cross indicator
+      if (!dashed && verts[0] && verts[5] && verts[1] && verts[4]) {
+        ctx.strokeStyle = 'rgba(251,113,133,0.65)';
+        ctx.lineWidth = Math.max(1, lw - 0.4);
+        ctx.beginPath();
+        ctx.moveTo(verts[0][0], verts[0][1]); ctx.lineTo(verts[5][0], verts[5][1]);
+        ctx.moveTo(verts[1][0], verts[1][1]); ctx.lineTo(verts[4][0], verts[4][1]);
+        ctx.stroke();
+      }
+      if (dashed) ctx.setLineDash([]);
+    }
+
+    function render3D() {
+      const cv = document.getElementById('canvas-3d'), ctx = cv.getContext('2d');
+      const cam = get3DCamera(cv), { W, H, project } = cam;
+      ctx.fillStyle = '#0b1120'; ctx.fillRect(0, 0, W, H);
+
+      const gx0 = Math.round(panX/4)*4, gy0 = Math.round(panY/4)*4;
+      ctx.strokeStyle = 'rgba(148,163,184,0.12)'; ctx.lineWidth = 1;
+      for (let g = -24; g <= 24; g += 4) {
+        const a1 = project(gx0+g, gy0-24, -1.7), b1 = project(gx0+g, gy0+24, -1.7);
+        if (a1 && b1) { ctx.beginPath(); ctx.moveTo(a1[0],a1[1]); ctx.lineTo(b1[0],b1[1]); ctx.stroke(); }
+        const a2 = project(gx0-24, gy0+g, -1.7), b2 = project(gx0+24, gy0+g, -1.7);
+        if (a2 && b2) { ctx.beginPath(); ctx.moveTo(a2[0],a2[1]); ctx.lineTo(b2[0],b2[1]); ctx.stroke(); }
+      }
+
+      // M45 Studio Iso / BG filter + dim ground rings (z <= -1.45m) vs bright elevated points!
+      const actForIso = isoMode ? getActiveBox() : null;
+      const isoCk = actForIso ? [{ cx: actForIso.cx, cy: actForIso.cy, cz: actForIso.cz, hl: actForIso.l/2+0.6, hw: actForIso.w/2+0.6, hh: actForIso.h/2+0.6, r2: (actForIso.l/2+0.6)**2 + (actForIso.w/2+0.6)**2, c: Math.cos(-actForIso.yaw), s: Math.sin(-actForIso.yaw) }] : null;
+      const elev3D = [];
+      for (let i = 0; i < curPts.length; i++) {
+        const p = curPts[i];
+        if (isoCk && !isObjectPoint(p, isoCk)) continue;
+        const pr = project(p[0], p[1], p[2]); if (!pr) continue;
+        if (p[2] > -1.45) {
+          elev3D.push([pr[0], pr[1], p[2]]);
+        } else if (showBgPts) {
+          ctx.fillStyle = 'rgba(100,116,139,0.25)';
+          ctx.fillRect(pr[0]-0.85, pr[1]-0.85, 1.7, 1.7);
+        }
+      }
+      const useDt3D = dtColorMode && sweepMode !== '1s' && curItem && curItem.caseData.points;
+      const dtTrailCol = (sweepMode === '5s_sym') ? 'rgba(192,132,252,0.85)' : 'rgba(245,158,11,0.85)';
+      for (let i = 0; i < elev3D.length; i++) {
+        const o = elev3D[i];
+        ctx.fillStyle = useDt3D ? dtTrailCol : zColor(o[2]);
+        ctx.fillRect(o[0]-1.3, o[1]-1.3, 2.6, 2.6);
+      }
+      if (useDt3D) {
+        const kfPts = curItem.caseData.points;
+        ctx.fillStyle = '#22d3ee';
+        for (let i = 0; i < kfPts.length; i++) {
+          const p = kfPts[i];
+          if (p[2] <= -1.45) continue;
+          if (isoCk && !isObjectPoint(p, isoCk)) continue;
+          const pr = project(p[0], p[1], p[2]); if (!pr) continue;
+          ctx.fillRect(pr[0]-1.45, pr[1]-1.45, 2.9, 2.9);
+        }
+      }
+
+      // KITTI Ego-vehicle footprint + coordinate triad (Red = Forward X_kitti / +Y_lidar, Green = Left Y_kitti / -X_lidar, Blue = Up Z)
+      const egoZ = -1.65;
+      const egoBox = [[-0.9,2.25],[0.9,2.25],[0.9,-2.25],[-0.9,-2.25]].map(([x,y]) => project(x, y, egoZ));
+      if (egoBox.every(Boolean)) {
+        ctx.fillStyle = 'rgba(225,29,72,0.14)';
+        ctx.strokeStyle = 'rgba(248,250,252,0.75)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(egoBox[0][0], egoBox[0][1]);
+        for (let i = 1; i < 4; i++) ctx.lineTo(egoBox[i][0], egoBox[i][1]);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
+      const p0 = project(0, 0, egoZ);
+      const pFwd = project(0, 6.5, egoZ);
+      const pLeft = project(-3.2, 0, egoZ);
+      const pUp = project(0, 0, egoZ + 2.5);
+      if (p0 && pFwd) {
+        ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 3.0;
+        ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(pFwd[0], pFwd[1]); ctx.stroke();
+        drawArrowHead(ctx, p0[0], p0[1], pFwd[0], pFwd[1], 10, '#ef4444');
+        ctx.fillStyle = '#fca5a5'; ctx.font = 'bold 11px ui-monospace, monospace';
+        ctx.fillText('FRONT (X)', pFwd[0] + 6, pFwd[1] - 4);
+      }
+      if (p0 && pLeft) {
+        ctx.strokeStyle = '#22c55e'; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(pLeft[0], pLeft[1]); ctx.stroke();
+        drawArrowHead(ctx, p0[0], p0[1], pLeft[0], pLeft[1], 8, '#22c55e');
+        ctx.fillStyle = '#86efac'; ctx.font = 'bold 10px ui-monospace, monospace';
+        ctx.fillText('LEFT (Y)', pLeft[0] + 5, pLeft[1] - 3);
+      }
+      if (p0 && pUp) {
+        ctx.strokeStyle = '#3b82f6'; ctx.lineWidth = 2.0;
+        ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(pUp[0], pUp[1]); ctx.stroke();
+        drawArrowHead(ctx, p0[0], p0[1], pUp[0], pUp[1], 7, '#3b82f6');
+      }
+
+      getSetATargetPins().forEach(tp => {
+        const pp = project(tp.x, tp.y, tp.z); if (!pp) return;
+        ctx.strokeStyle = 'rgba(250,204,21,0.9)'; ctx.lineWidth = 1.6; ctx.setLineDash([4,3]);
+        ctx.beginPath(); ctx.arc(pp[0], pp[1], 11, 0, Math.PI*2); ctx.stroke(); ctx.setLineDash([]);
+        ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(pp[0], pp[1], 3, 0, Math.PI*2); ctx.fill();
+        ctx.font = 'bold 10px ui-monospace, monospace'; ctx.fillText(`T${tp.idx}`, pp[0]+6, pp[1]-6);
+      });
+
+      boxes.forEach((b, bi) => {
+        if (!isBoxVisibleByFilter(b)) return;
+        const isAct = (bi === activeBoxIdx);
+        draw3DWireframe(ctx, b, project, boxColor(b.label, b), isAct ? 2.1 : 1.3, false);
+        const pc = project(b.cx, b.cy, b.cz);
+        const pf = project(b.cx + Math.cos(b.yaw)*(b.l/2+1.8), b.cy + Math.sin(b.yaw)*(b.l/2+1.8), b.cz);
+        if (pc && pf) { ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = isAct ? 2.3 : 1.3; ctx.beginPath(); ctx.moveTo(pc[0],pc[1]); ctx.lineTo(pf[0],pf[1]); ctx.stroke(); drawArrowHead(ctx, pc[0], pc[1], pf[0], pf[1], isAct ? 7.5 : 5, '#f43f5e'); }
+        const pTop = project(b.cx, b.cy, b.cz + b.h/2 + 0.45);
+        if (pTop) {
+          const isMov = (b.motion_state === 'Moving');
+          const lblTxt = `#${bi+1} ${b.label}` + (isMov ? ` ⚡${b.velocity_mps != null ? b.velocity_mps + 'm/s' : ''}` : '');
+          ctx.fillStyle = isAct ? '#fff' : (isMov ? '#fbbf24' : '#cbd5e1');
+          ctx.font = (isAct || isMov) ? 'bold 11px ui-monospace, monospace' : '10px ui-monospace, monospace';
+          ctx.fillText(lblTxt, pTop[0]-14, pTop[1]);
+        }
+      });
+
+      // #4: Ghost cuboid tracking cursor in 3D
+      if (placingMode && ghostBox) {
+        draw3DWireframe(ctx, ghostBox, project, '#facc15', 2.2, true);
+      } else {
+        const act = getActiveBox();
+        if (act) {
+          get3DHandles(act, cam).forEach(h => {
+            const rad = (hover3DHandle === h.mode) ? h.r + 2.2 : h.r;
+            ctx.fillStyle = h.color; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            if (h.mode === 'move') { ctx.moveTo(h.sx,h.sy-rad); ctx.lineTo(h.sx+rad,h.sy); ctx.lineTo(h.sx,h.sy+rad); ctx.lineTo(h.sx-rad,h.sy); ctx.closePath(); }
+            else if (h.mode === 'yaw' || h.mode === 'corner') ctx.arc(h.sx, h.sy, rad, 0, Math.PI*2);
+            else ctx.rect(h.sx - rad*0.85, h.sy - rad*0.85, rad*1.7, rad*1.7);
+            ctx.fill(); ctx.stroke();
+          });
+        }
+      }
+    }
+
+    // --- UP / TOP (BEV) ---
+    function topScale(cv) { return Math.min(cv.width, cv.height) / (2 * bevHalf); }
+    function topToScreen(cv, x, y) { const s = topScale(cv); return [cv.width/2 + (x-bevCenter.x)*s, cv.height/2 - (y-bevCenter.y)*s]; }
+    function screenToTop(cv, sx, sy) { const s = topScale(cv); return [bevCenter.x + (sx-cv.width/2)/s, bevCenter.y + (cv.height/2-sy)/s]; }
+
+    function renderTop() {
+      const cv = document.getElementById('canvas-top'), ctx = cv.getContext('2d');
+      ctx.fillStyle = '#0b1120'; ctx.fillRect(0, 0, cv.width, cv.height);
+
+      ctx.strokeStyle = 'rgba(148,163,184,0.14)'; ctx.lineWidth = 1;
+      const gx0 = Math.round(bevCenter.x/4)*4, gy0 = Math.round(bevCenter.y/4)*4;
+      for (let g = -24; g <= 24; g += 4) {
+        const [x1,y1] = topToScreen(cv, gx0+g, gy0-24), [x2,y2] = topToScreen(cv, gx0+g, gy0+24);
+        ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+        const [ax1,ay1] = topToScreen(cv, gx0-24, gy0+g), [ax2,ay2] = topToScreen(cv, gx0+24, gy0+g);
+        ctx.beginPath(); ctx.moveTo(ax1,ay1); ctx.lineTo(ax2,ay2); ctx.stroke();
+      }
+      const actForIsoT = isoMode ? getActiveBox() : null;
+      const isoCkT = actForIsoT ? [{ cx: actForIsoT.cx, cy: actForIsoT.cy, cz: actForIsoT.cz, hl: actForIsoT.l/2+0.6, hw: actForIsoT.w/2+0.6, hh: actForIsoT.h/2+0.6, r2: (actForIsoT.l/2+0.6)**2 + (actForIsoT.w/2+0.6)**2, c: Math.cos(-actForIsoT.yaw), s: Math.sin(-actForIsoT.yaw) }] : null;
+      const elevTop = [];
+      for (let i = 0; i < curPts.length; i++) {
+        const p = curPts[i];
+        if (isoCkT && !isObjectPoint(p, isoCkT)) continue;
+        const [sx, sy] = topToScreen(cv, p[0], p[1]);
+        if (p[2] > -1.45) {
+          elevTop.push([sx, sy, p[2]]);
+        } else if (showBgPts) {
+          ctx.fillStyle = 'rgba(100,116,139,0.25)';
+          ctx.fillRect(sx-0.85, sy-0.85, 1.7, 1.7);
+        }
+      }
+      const useDtTop = dtColorMode && sweepMode !== '1s' && curItem && curItem.caseData.points;
+      const dtTrailTop = (sweepMode === '5s_sym') ? 'rgba(192,132,252,0.85)' : 'rgba(245,158,11,0.85)';
+      for (let i = 0; i < elevTop.length; i++) {
+        const o = elevTop[i];
+        ctx.fillStyle = useDtTop ? dtTrailTop : zColor(o[2]); ctx.fillRect(o[0]-1.2, o[1]-1.2, 2.4, 2.4);
+      }
+      if (useDtTop) {
+        const kfPts = curItem.caseData.points;
+        ctx.fillStyle = '#22d3ee';
+        for (let i = 0; i < kfPts.length; i++) {
+          const p = kfPts[i];
+          if (p[2] <= -1.45) continue;
+          if (isoCkT && !isObjectPoint(p, isoCkT)) continue;
+          const [sx, sy] = topToScreen(cv, p[0], p[1]);
+          ctx.fillRect(sx-1.35, sy-1.35, 2.7, 2.7);
+        }
+      }
+
+      // KITTI Ego-vehicle footprint + Forward/Left heading arrows on Top (BEV)
+      const eRect = [[-0.9,2.25],[0.9,2.25],[0.9,-2.25],[-0.9,-2.25]].map(([x,y]) => topToScreen(cv, x, y));
+      ctx.fillStyle = 'rgba(225,29,72,0.16)'; ctx.strokeStyle = 'rgba(248,250,252,0.8)'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(eRect[0][0], eRect[0][1]);
+      for (let i = 1; i < 4; i++) ctx.lineTo(eRect[i][0], eRect[i][1]);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      const [e0x, e0y] = topToScreen(cv, 0, 0);
+      const [efx, efy] = topToScreen(cv, 0, 6.0);
+      const [elx, ely] = topToScreen(cv, -3.0, 0);
+      ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.moveTo(e0x, e0y); ctx.lineTo(efx, efy); ctx.stroke();
+      drawArrowHead(ctx, e0x, e0y, efx, efy, 9, '#ef4444');
+      ctx.fillStyle = '#fca5a5'; ctx.font = 'bold 10px ui-monospace, monospace';
+      ctx.fillText('FRONT (X)', efx + 5, efy + 3);
+      ctx.strokeStyle = '#22c55e'; ctx.lineWidth = 2.0;
+      ctx.beginPath(); ctx.moveTo(e0x, e0y); ctx.lineTo(elx, ely); ctx.stroke();
+      drawArrowHead(ctx, e0x, e0y, elx, ely, 7, '#22c55e');
+      getSetATargetPins().forEach(tp => {
+        const [px, py] = topToScreen(cv, tp.x, tp.y), rad = Math.max(8, 1.1 * topScale(cv));
+        ctx.strokeStyle = 'rgba(250,204,21,0.85)'; ctx.lineWidth = 1.4; ctx.setLineDash([4,3]);
+        ctx.beginPath(); ctx.arc(px, py, rad, 0, Math.PI*2); ctx.stroke(); ctx.setLineDash([]);
+        ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(px, py, 3, 0, Math.PI*2); ctx.fill();
+      });
+
+      boxes.forEach((b, bi) => {
+        if (!isBoxVisibleByFilter(b)) return;
+        const isAct = (bi === activeBoxIdx), col = boxColor(b.label, b);
+        const c2 = boxCorners2D(b).map(([x, y]) => topToScreen(cv, x, y));
+        ctx.fillStyle = isAct ? 'rgba(56,189,248,0.18)' : 'rgba(148,163,184,0.10)';
+        ctx.strokeStyle = col; ctx.lineWidth = isAct ? 2.2 : 1.3;
+        ctx.beginPath(); ctx.moveTo(c2[0][0], c2[0][1]);
+        for (let i = 1; i < 4; i++) ctx.lineTo(c2[i][0], c2[i][1]);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = '#fb7185'; ctx.lineWidth = isAct ? 2.6 : 1.5;
+        ctx.beginPath(); ctx.moveTo(c2[0][0], c2[0][1]); ctx.lineTo(c2[1][0], c2[1][1]); ctx.stroke();
+
+        if (isAct && !placingMode) {
+          const hx = b.cx + Math.cos(b.yaw)*(b.l/2+1.5), hy = b.cy + Math.sin(b.yaw)*(b.l/2+1.5);
+          const [cxS, cyS] = topToScreen(cv, b.cx, b.cy), [hxS, hyS] = topToScreen(cv, hx, hy);
+          ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(cxS,cyS); ctx.lineTo(hxS,hyS); ctx.stroke();
+          ctx.fillStyle = '#f43f5e'; ctx.beginPath(); ctx.arc(hxS, hyS, 5.5, 0, Math.PI*2); ctx.fill();
+          ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(cxS, cyS, 4.5, 0, Math.PI*2); ctx.fill();
+          // Single-edge handles (blue squares)
+          [[(c2[0][0]+c2[1][0])/2,(c2[0][1]+c2[1][1])/2], [(c2[2][0]+c2[3][0])/2,(c2[2][1]+c2[3][1])/2],
+           [(c2[0][0]+c2[3][0])/2,(c2[0][1]+c2[3][1])/2], [(c2[1][0]+c2[2][0])/2,(c2[1][1]+c2[2][1])/2]]
+            .forEach(([mx, my]) => { ctx.fillStyle = '#38bdf8'; ctx.fillRect(mx-3.5, my-3.5, 7, 7); });
+          // #7: 4 Diagonal corner handles (orange circles)
+          c2.forEach(([kx, ky]) => { ctx.fillStyle = '#f97316'; ctx.beginPath(); ctx.arc(kx, ky, 4.5, 0, Math.PI*2); ctx.fill(); });
+        }
+      });
+
+      if (placingMode && ghostBox) {
+        const c2 = boxCorners2D(ghostBox).map(([x, y]) => topToScreen(cv, x, y));
+        ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2; ctx.setLineDash([5,4]);
+        ctx.beginPath(); ctx.moveTo(c2[0][0], c2[0][1]);
+        for (let i = 1; i < 4; i++) ctx.lineTo(c2[i][0], c2[i][1]);
+        ctx.closePath(); ctx.stroke(); ctx.setLineDash([]);
+      }
+    }
+
+    // --- SIDE & FRONT ---
+    function orthoToScreen(cv, u, z, refU, refZ) {
+      const s = Math.min(cv.width, cv.height) / (2 * orthoSpan);
+      return [cv.width/2 + (u-refU)*s, cv.height/2 - (z-refZ)*s];
+    }
+    function screenToOrtho(cv, sx, sy, refU, refZ) {
+      const s = Math.min(cv.width, cv.height) / (2 * orthoSpan);
+      return [refU + (sx-cv.width/2)/s, refZ + (cv.height/2-sy)/s];
+    }
+
+    function renderSide() {
+      const cv = document.getElementById('canvas-side'), ctx = cv.getContext('2d');
+      ctx.fillStyle = '#0b1120'; ctx.fillRect(0, 0, cv.width, cv.height);
+      const b = getSideFrontBox();
+      if (!b) { ctx.fillStyle = '#94a3b8'; ctx.font = '11px sans-serif'; ctx.fillText('Bấm N để đặt Cuboid hoặc chọn 1 hộp', 10, 22); return; }
+      const c = Math.cos(-b.yaw), s = Math.sin(-b.yaw), refU = sidePanU, refZ = b.cz + sidePanZ;
+      ctx.strokeStyle = 'rgba(148,163,184,0.14)'; ctx.lineWidth = 1;
+      for (let g = -10; g <= 10; g++) {
+        const [x1,y1] = orthoToScreen(cv, g, refZ-10, refU, refZ), [x2,y2] = orthoToScreen(cv, g, refZ+10, refU, refZ);
+        ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+        const [ax1,ay1] = orthoToScreen(cv, refU-10, Math.round(refZ)+g, refU, refZ), [ax2,ay2] = orthoToScreen(cv, refU+10, Math.round(refZ)+g, refU, refZ);
+        ctx.beginPath(); ctx.moveTo(ax1,ay1); ctx.lineTo(ax2,ay2); ctx.stroke();
+      }
+      const sliceHalf = Math.max(2.0, b.w * 0.9);
+      for (let i = 0; i < curPts.length; i++) {
+        const p = curPts[i], dx = p[0]-b.cx, dy = p[1]-b.cy, lx = dx*c - dy*s, ly = dx*s + dy*c;
+        if (Math.abs(ly) > sliceHalf || Math.abs(lx - refU) > orthoSpan * 1.6) continue;
+        const [sx, sy] = orthoToScreen(cv, lx, p[2], refU, refZ);
+        ctx.fillStyle = zColor(p[2]); ctx.fillRect(sx-1.5, sy-1.5, 3, 3);
+      }
+      const [x1, yTop] = orthoToScreen(cv, -b.l/2, b.cz + b.h/2, refU, refZ);
+      const [x2, yBot] = orthoToScreen(cv,  b.l/2, b.cz - b.h/2, refU, refZ);
+      if (placingMode && ghostBox) ctx.setLineDash([5,4]);
+      ctx.fillStyle = 'rgba(56,189,248,0.14)'; ctx.strokeStyle = placingMode ? '#facc15' : boxColor(b.label, b); ctx.lineWidth = 2;
+      ctx.fillRect(x1, yTop, x2-x1, yBot-yTop); ctx.strokeRect(x1, yTop, x2-x1, yBot-yTop);
+      ctx.setLineDash([]);
+      if (!placingMode) {
+        ctx.strokeStyle = '#fb7185'; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(x2,yTop); ctx.lineTo(x2,yBot); ctx.stroke();
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect((x1+x2)/2-4, yTop-4, 8, 8); ctx.fillRect((x1+x2)/2-4, yBot-4, 8, 8); ctx.fillRect(x1-4, (yTop+yBot)/2-4, 8, 8);
+        ctx.fillStyle = '#fb7185'; ctx.fillRect(x2-4, (yTop+yBot)/2-4, 8, 8);
+        // 4 diagonal corner handles
+        [[x1,yTop],[x2,yTop],[x1,yBot],[x2,yBot]].forEach(([kx,ky]) => { ctx.fillStyle='#f97316'; ctx.beginPath(); ctx.arc(kx,ky,4.5,0,Math.PI*2); ctx.fill(); });
+      }
+    }
+
+    function renderFront() {
+      const cv = document.getElementById('canvas-front'), ctx = cv.getContext('2d');
+      ctx.fillStyle = '#0b1120'; ctx.fillRect(0, 0, cv.width, cv.height);
+      const b = getSideFrontBox();
+      if (!b) { ctx.fillStyle = '#94a3b8'; ctx.font = '11px sans-serif'; ctx.fillText('Bấm N để đặt Cuboid hoặc chọn 1 hộp', 10, 22); return; }
+      const c = Math.cos(-b.yaw), s = Math.sin(-b.yaw), refU = frontPanU, refZ = b.cz + frontPanZ;
+      ctx.strokeStyle = 'rgba(148,163,184,0.14)'; ctx.lineWidth = 1;
+      for (let g = -10; g <= 10; g++) {
+        const [x1,y1] = orthoToScreen(cv, g, refZ-10, refU, refZ), [x2,y2] = orthoToScreen(cv, g, refZ+10, refU, refZ);
+        ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+        const [ax1,ay1] = orthoToScreen(cv, refU-10, Math.round(refZ)+g, refU, refZ), [ax2,ay2] = orthoToScreen(cv, refU+10, Math.round(refZ)+g, refU, refZ);
+        ctx.beginPath(); ctx.moveTo(ax1,ay1); ctx.lineTo(ax2,ay2); ctx.stroke();
+      }
+      const sliceHalf = Math.max(2.5, b.l * 0.7);
+      for (let i = 0; i < curPts.length; i++) {
+        const p = curPts[i], dx = p[0]-b.cx, dy = p[1]-b.cy, lx = dx*c - dy*s, ly = dx*s + dy*c;
+        if (Math.abs(lx) > sliceHalf || Math.abs(ly - refU) > orthoSpan * 1.6) continue;
+        const [sx, sy] = orthoToScreen(cv, ly, p[2], refU, refZ);
+        ctx.fillStyle = zColor(p[2]); ctx.fillRect(sx-1.5, sy-1.5, 3, 3);
+      }
+      const [x1, yTop] = orthoToScreen(cv, -b.w/2, b.cz + b.h/2, refU, refZ);
+      const [x2, yBot] = orthoToScreen(cv,  b.w/2, b.cz - b.h/2, refU, refZ);
+      if (placingMode && ghostBox) ctx.setLineDash([5,4]);
+      ctx.fillStyle = 'rgba(251,113,133,0.12)'; ctx.strokeStyle = placingMode ? '#facc15' : '#fb7185'; ctx.lineWidth = 2;
+      ctx.fillRect(x1, yTop, x2-x1, yBot-yTop); ctx.strokeRect(x1, yTop, x2-x1, yBot-yTop);
+      ctx.setLineDash([]);
+      if (!placingMode) {
+        ctx.fillStyle = '#fb7185';
+        ctx.fillRect((x1+x2)/2-4, yTop-4, 8, 8); ctx.fillRect((x1+x2)/2-4, yBot-4, 8, 8);
+        ctx.fillRect(x1-4, (yTop+yBot)/2-4, 8, 8); ctx.fillRect(x2-4, (yTop+yBot)/2-4, 8, 8);
+        [[x1,yTop],[x2,yTop],[x1,yBot],[x2,yBot]].forEach(([kx,ky]) => { ctx.fillStyle='#f97316'; ctx.beginPath(); ctx.arc(kx,ky,4.5,0,Math.PI*2); ctx.fill(); });
+      }
+    }
+
+    let cam2DZoom = 1.0, cam2DPanX = 0, cam2DPanY = 0, cam2DExpanded = false;
+
+    function resetCam2D() {
+      cam2DZoom = 1.0; cam2DPanX = 0; cam2DPanY = 0;
+      renderCam();
+    }
+
+    function toggleExpand2D(forceState) {
+      const card = document.getElementById('cam-2d-card');
+      const btn = document.getElementById('btn-expand-2d');
+      if (!card) return;
+      cam2DExpanded = (typeof forceState === 'boolean') ? forceState : !cam2DExpanded;
+      card.classList.toggle('expanded', cam2DExpanded);
+      if (btn) btn.innerHTML = cam2DExpanded ? '&#x2715; Thu nhỏ (<kbd>Esc</kbd>)' : '&#x2922; Phóng to';
+      requestAnimationFrame(() => { syncCanvasSizes(); renderCam(); });
+    }
+
+    function renderCam() {
+      const cv = document.getElementById('canvas-cam'), ctx = cv.getContext('2d');
+      ctx.fillStyle = '#0b1120'; ctx.fillRect(0, 0, cv.width, cv.height);
+      if (!camImgObj || !camImgObj.complete || camImgObj.naturalWidth === 0) return;
+      const baseScale = Math.min(cv.width/camImgObj.naturalWidth, cv.height/camImgObj.naturalHeight);
+      const dw = camImgObj.naturalWidth * baseScale * cam2DZoom;
+      const dh = camImgObj.naturalHeight * baseScale * cam2DZoom;
+      const ox = (cv.width - dw)/2 + cam2DPanX;
+      const oy = (cv.height - dh)/2 + cam2DPanY;
+      ctx.drawImage(camImgObj, ox, oy, dw, dh);
+      const P = curItem && curItem.caseData.cam_proj; if (!P) return;
+      const iw = curItem.caseData.img_width || camImgObj.naturalWidth, ih = curItem.caseData.img_height || camImgObj.naturalHeight;
+      const proj2D = ([x, y, z]) => {
+        const w = P[2][0]*x + P[2][1]*y + P[2][2]*z + P[2][3]; if (w <= 0.3) return null;
+        return [ox + ((P[0][0]*x+P[0][1]*y+P[0][2]*z+P[0][3])/w/iw)*dw, oy + ((P[1][0]*x+P[1][1]*y+P[1][2]*z+P[1][3])/w/ih)*dh];
+      };
+      const edges = [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+      ctx.save(); ctx.beginPath(); ctx.rect(Math.max(0, ox), Math.max(0, oy), Math.min(cv.width, ox+dw) - Math.max(0, ox), Math.min(cv.height, oy+dh) - Math.max(0, oy)); ctx.clip();
+      getSetATargetPins().forEach(tp => {
+        const pp = proj2D([tp.x, tp.y, tp.z]); if (!pp) return;
+        ctx.strokeStyle = 'rgba(250,204,21,0.92)'; ctx.lineWidth = 2; ctx.setLineDash([5,4]);
+        ctx.beginPath(); ctx.arc(pp[0], pp[1], 14, 0, Math.PI*2); ctx.stroke(); ctx.setLineDash([]);
+        ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(pp[0], pp[1], 3, 0, Math.PI*2); ctx.fill();
+        ctx.font = 'bold 10.5px ui-monospace, monospace'; ctx.fillText(`T${tp.idx}`, pp[0]+6, pp[1]-6);
+      });
+      boxes.forEach((b, bi) => {
+        if (!isBoxVisibleByFilter(b)) return;
+        const isAct = (bi === activeBoxIdx), col = boxColor(b.label, b), pts = boxCorners3D(b).map(proj2D);
+        edges.forEach(([i, j]) => {
+          const a = pts[i], c = pts[j]; if (!a || !c) return;
+          const isFront = (i===0&&j===1)||(i===4&&j===5)||(i===0&&j===4)||(i===1&&j===5);
+          ctx.strokeStyle = isFront ? '#fb7185' : col; ctx.lineWidth = isAct ? (isFront ? 2.5 : 1.9) : 1.3;
+          ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(c[0],c[1]); ctx.stroke();
+        });
+        const vp = pts.filter(Boolean);
+        if (vp.length) {
+          const minY = Math.min(...vp.map(p=>p[1])), minX = Math.min(...vp.map(p=>p[0])), tag = `#${bi+1} ${b.label}`;
+          ctx.font = 'bold 10.5px ui-monospace, monospace'; const tw = ctx.measureText(tag).width + 7;
+          ctx.fillStyle = isAct ? '#e11d48' : 'rgba(15,23,42,0.8)'; ctx.fillRect(minX, Math.max(oy, minY-15), tw, 14);
+          ctx.fillStyle = '#fff'; ctx.fillText(tag, minX+3.5, Math.max(oy+10, minY-4));
+        }
+      });
+      if (placingMode && ghostBox) {
+        const pts = boxCorners3D(ghostBox).map(proj2D);
+        ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2; ctx.setLineDash([5,4]);
+        edges.forEach(([i, j]) => { const a=pts[i], c=pts[j]; if (a&&c) { ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(c[0],c[1]); ctx.stroke(); } });
+        ctx.setLineDash([]);
+      }
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // 9. INTERACTIONS (#4 Ghost Track & Dbl-Click Place, #5 Single-Click Zoom, #6 Single-Edge, #7 Corner)
+    // =========================================================================
+    function getPos(cv, e) { const r = cv.getBoundingClientRect(); return [(e.clientX-r.left)*(cv.width/r.width), (e.clientY-r.top)*(cv.height/r.height)]; }
+
+    function bindCanvasEvents() {
+      const cv3 = document.getElementById('canvas-3d');
+      let placingZoomTimer = null;
+      const cancelPendingPlacingZoom = () => {
+        if (placingZoomTimer) { clearTimeout(placingZoomTimer); placingZoomTimer = null; }
+      };
+      cv3.addEventListener('contextmenu', e => e.preventDefault());
+
+      // Dbl-click on 3D: cancel pending single-click zoom, commit ghost box if placingMode, else focus cuboid!
+      cv3.addEventListener('dblclick', e => {
+        cancelPendingPlacingZoom();
+        const [sx, sy] = getPos(cv3, e), cam = get3DCamera(cv3);
+        if (placingMode && ghostBox) {
+          const hit = cam.rayOnZPlane(sx, sy, ghostBox.cz);
+          commitGhostBox(hit ? hit[0] : ghostBox.cx, hit ? hit[1] : ghostBox.cy);
+          return;
+        }
+        for (let i = boxes.length - 1; i >= 0; i--) {
+          if (!isBoxVisibleByFilter(boxes[i])) continue;
+          const pts = boxCorners3D(boxes[i]).map(([x,y,z]) => cam.project(x,y,z)).filter(Boolean);
+          if (pts.length < 4) continue;
+          const minX=Math.min(...pts.map(p=>p[0])), maxX=Math.max(...pts.map(p=>p[0])), minY=Math.min(...pts.map(p=>p[1])), maxY=Math.max(...pts.map(p=>p[1]));
+          if (sx>=minX-8 && sx<=maxX+8 && sy>=minY-8 && sy<=maxY+8) { focusOnBox(i); return; }
+        }
+      });
+
+      cv3.addEventListener('pointerdown', e => {
+        recordActivity();
+        const [sx, sy] = getPos(cv3, e), cam = get3DCamera(cv3);
+        const isPan = (e.button === 2 || e.shiftKey);
+
+        // #5: In placingMode, track pointerdown to distinguish single-click zoom vs drag orbit vs dblclick!
+        if (placingMode && !isPan) {
+          if (e.detail >= 2) cancelPendingPlacingZoom();
+          drag3D = { kind: 'placing_orbit', x: e.clientX, y: e.clientY, sx, sy, moved: false, isMultiClick: e.detail >= 2, yaw: camYaw, pitch: camPitch };
+          cv3.setPointerCapture(e.pointerId);
+          return;
+        }
+
+        if (!isPan) {
+          const act = getActiveBox();
+          if (act) {
+            for (const h of get3DHandles(act, cam)) {
+              if (Math.hypot(sx - h.sx, sy - h.sy) < (h.hitR || 9)) {
+                pushUndoSnapshot();
+                const hit = cam.rayOnZPlane(sx, sy, act.cz);
+                drag3D = { kind: 'handle', mode: h.mode, startSx: sx, startSy: sy, depth: h.depth, origBox: { ...act },
+                           hitOffX: hit ? (act.cx - hit[0]) : 0, hitOffY: hit ? (act.cy - hit[1]) : 0 };
+                cv3.setPointerCapture(e.pointerId); return;
+              }
+            }
+          }
+          for (let i = boxes.length - 1; i >= 0; i--) {
+            if (!isBoxVisibleByFilter(boxes[i])) continue;
+            const b = boxes[i], pts = boxCorners3D(b).map(([x,y,z]) => cam.project(x,y,z)).filter(Boolean);
+            if (pts.length < 4) continue;
+            const minX=Math.min(...pts.map(p=>p[0])), maxX=Math.max(...pts.map(p=>p[0])), minY=Math.min(...pts.map(p=>p[1])), maxY=Math.max(...pts.map(p=>p[1]));
+            if (sx>=minX-6 && sx<=maxX+6 && sy>=minY-6 && sy<=maxY+6) {
+              if (i !== activeBoxIdx) selectBox(i);
+              pushUndoSnapshot();
+              const hit = cam.rayOnZPlane(sx, sy, b.cz);
+              drag3D = { kind: 'handle', mode: 'move', startSx: sx, startSy: sy, depth: pts[0][2], origBox: { ...b },
+                         hitOffX: hit ? (b.cx - hit[0]) : 0, hitOffY: hit ? (b.cy - hit[1]) : 0 };
+              cv3.setPointerCapture(e.pointerId); return;
+            }
+          }
+        }
+        drag3D = { kind: isPan ? 'pan' : 'orbit', x: e.clientX, y: e.clientY, yaw: camYaw, pitch: camPitch, px: panX, py: panY, moved: false };
+        cv3.setPointerCapture(e.pointerId);
+      });
+
+      cv3.addEventListener('pointermove', e => {
+        const [sx, sy] = getPos(cv3, e);
+        // #4: Track ghost cuboid to mouse on 3D when placingMode!
+        if (placingMode && ghostBox && (!drag3D || !drag3D.moved)) {
+          const hit = get3DCamera(cv3).rayOnZPlane(sx, sy, ghostBox.cz);
+          if (hit) { ghostBox.cx = hit[0]; ghostBox.cy = hit[1]; renderAll(); }
+        }
+        if (!drag3D) {
+          if (!placingMode) {
+            const act = getActiveBox(); let found = null;
+            if (act) {
+              for (const h of get3DHandles(act, get3DCamera(cv3))) {
+                if (Math.hypot(sx - h.sx, sy - h.sy) < (h.hitR || 9)) { found = h.mode; break; }
+              }
+            }
+            if (found !== hover3DHandle) {
+              hover3DHandle = found;
+              cv3.style.cursor = found ? (found === 'move' ? 'move' : found === 'yaw' ? 'grab' : found === 'corner' ? 'nwse-resize' : 'pointer') : 'default';
+              render3D();
+            }
+          } else {
+            cv3.style.cursor = 'crosshair';
+          }
+          return;
+        }
+        recordActivity();
+        if (drag3D.kind === 'placing_orbit') {
+          const dx = e.clientX - drag3D.x, dy = e.clientY - drag3D.y;
+          if (Math.hypot(dx, dy) > 5) {
+            drag3D.moved = true;
+            camYaw = drag3D.yaw - dx * 0.008;
+            camPitch = Math.max(-1.45, Math.min(1.55, drag3D.pitch + dy * 0.008));
+            render3D();
+          }
+          return;
+        }
+        if (drag3D.kind === 'handle') {
+          const b = getActiveBox(); if (!b) return;
+          const cam = get3DCamera(cv3), m = drag3D.mode, ob = drag3D.origBox;
+          if (m === 'move') {
+            const hit = cam.rayOnZPlane(sx, sy, ob.cz);
+            if (hit && Math.abs(camPitch) > 0.15) { b.cx = hit[0] + drag3D.hitOffX; b.cy = hit[1] + drag3D.hitOffY; }
+            else {
+              const dSx = sx-drag3D.startSx, dSy = sy-drag3D.startSy, sc = drag3D.depth/cam.fov, fl = Math.hypot(cam.fx, cam.fy) || 1;
+              b.cx = ob.cx + (dSx*cam.rx - dSy*(cam.fx/fl))*sc; b.cy = ob.cy + (dSx*cam.ry - dSy*(cam.fy/fl))*sc;
+            }
+          } else if (m === 'yaw') {
+            const hit = cam.rayOnZPlane(sx, sy, b.cz); if (hit) b.yaw = Math.atan2(hit[1]-b.cy, hit[0]-b.cx);
+          } else if (['len+','len-','wid+','wid-','corner'].includes(m)) {
+            const hit = cam.rayOnZPlane(sx, sy, ob.cz);
+            if (hit) applySingleEdgeResizeXY(b, ob, m, hit[0], hit[1]);
+          } else if (m === 'top' || m === 'bot') {
+            const dz = -(sy - drag3D.startSy) * (drag3D.depth / cam.fov);
+            if (m === 'top') { const bz = ob.cz - ob.h/2, nt = Math.max(bz+0.4, Math.min(4.5, ob.cz+ob.h/2+dz)); b.h = nt-bz; b.cz = (nt+bz)/2; }
+            else { const tz = ob.cz + ob.h/2, nb = Math.min(tz-0.4, Math.max(-3.0, ob.cz-ob.h/2+dz)); b.h = tz-nb; b.cz = (tz+nb)/2; }
+          }
+          markInteraction(); syncSlidersFromBox(); renderAll(); return;
+        }
+        const dx = e.clientX - drag3D.x, dy = e.clientY - drag3D.y;
+        if (Math.hypot(dx, dy) > 4) drag3D.moved = true;
+        if (drag3D.kind === 'pan') {
+          const sc = camDist * 0.0022, cy = Math.cos(camYaw), sy2 = Math.sin(camYaw);
+          panX = drag3D.px - (dx*cy + dy*sy2)*sc; panY = drag3D.py - (dx*sy2 - dy*cy)*sc;
+        } else {
+          camYaw = drag3D.yaw - dx * 0.008;
+          camPitch = Math.max(-1.45, Math.min(1.55, drag3D.pitch + dy * 0.008));
+        }
+        render3D();
+      });
+
+      cv3.addEventListener('pointerup', e => {
+        // #5: Delayed single-click zoom (260ms) so double-click can cancel it cleanly without shifting the camera!
+        if (drag3D && drag3D.kind === 'placing_orbit' && !drag3D.moved && !drag3D.isMultiClick && placingMode && ghostBox) {
+          const hit = get3DCamera(cv3).rayOnZPlane(drag3D.sx, drag3D.sy, ghostBox.cz);
+          cancelPendingPlacingZoom();
+          if (hit) {
+            placingZoomTimer = setTimeout(() => {
+              placingZoomTimer = null;
+              if (placingMode && ghostBox) focusOnArea(hit[0], hit[1]);
+            }, 260);
+          }
+        } else if (drag3D && drag3D.kind === 'orbit' && !drag3D.moved && !placingMode) {
+          deselectBox();
+        } else if (drag3D && drag3D.moved) {
+          cancelPendingPlacingZoom();
+        }
+        drag3D = null;
+      });
+      cv3.addEventListener('wheel', e => {
+        e.preventDefault(); recordActivity();
+        camDist = Math.max(4, Math.min(80, camDist + e.deltaY * 0.025)); render3D();
+      }, { passive: false });
+
+      // UP / TOP (#4 ghost track + dblclick place, #6 single-edge, #7 diagonal 4-edge corner)
+      const cvT = document.getElementById('canvas-top');
+      cvT.addEventListener('wheel', e => {
+        e.preventDefault(); recordActivity();
+        const [sx, sy] = getPos(cvT, e); const [wx, wy] = screenToTop(cvT, sx, sy); const factor = e.deltaY > 0 ? 1.16 : (1 / 1.16); bevHalf = Math.max(0.05, Math.min(2000, bevHalf * factor)); const sNew = topScale(cvT); bevCenter.x = wx - (sx - cvT.width / 2) / sNew; bevCenter.y = wy + (sy - cvT.height / 2) / sNew; renderTop();
+      }, { passive: false });
+      cvT.addEventListener('dblclick', e => {
+        const [sx, sy] = getPos(cvT, e), [bx, by] = screenToTop(cvT, sx, sy);
+        if (placingMode && ghostBox) { commitGhostBox(bx, by); return; }
+        setPlacingMode(true);
+        if (ghostBox) { ghostBox.cx = bx; ghostBox.cy = by; commitGhostBox(bx, by); }
+      });
+      cvT.addEventListener('pointerdown', e => {
+        recordActivity();
+        const [sx, sy] = getPos(cvT, e), [bx, by] = screenToTop(cvT, sx, sy);
+        if (placingMode) return;
+        const act = getActiveBox();
+        if (act) {
+          const [cxS, cyS] = topToScreen(cvT, act.cx, act.cy);
+          if (Math.hypot(sx-cxS, sy-cyS) < 11) { pushUndoSnapshot(); dragTop = { mode: 'move', dx: act.cx-bx, dy: act.cy-by }; cvT.setPointerCapture(e.pointerId); return; }
+          const [hxS, hyS] = topToScreen(cvT, act.cx + Math.cos(act.yaw)*(act.l/2+1.5), act.cy + Math.sin(act.yaw)*(act.l/2+1.5));
+          if (Math.hypot(sx-hxS, sy-hyS) < 11) { pushUndoSnapshot(); dragTop = { mode: 'yaw' }; cvT.setPointerCapture(e.pointerId); return; }
+          const c2 = boxCorners2D(act).map(([x, y]) => topToScreen(cvT, x, y));
+          // #7: Check 4 diagonal corners FIRST (orange circles)
+          for (const [kx, ky] of c2) {
+            if (Math.hypot(sx-kx, sy-ky) < 9) { pushUndoSnapshot(); dragTop = { mode: 'corner', orig: { ...act } }; cvT.setPointerCapture(e.pointerId); return; }
+          }
+          // #6: Check 4 single edges (front=len+, back=len-, left=wid+, right=wid-)
+          const mids = [
+            { mode: 'len+', p: [(c2[0][0]+c2[1][0])/2,(c2[0][1]+c2[1][1])/2] },
+            { mode: 'len-', p: [(c2[2][0]+c2[3][0])/2,(c2[2][1]+c2[3][1])/2] },
+            { mode: 'wid+', p: [(c2[0][0]+c2[3][0])/2,(c2[0][1]+c2[3][1])/2] },
+            { mode: 'wid-', p: [(c2[1][0]+c2[2][0])/2,(c2[1][1]+c2[2][1])/2] },
+          ];
+          for (const m of mids) {
+            if (Math.hypot(sx-m.p[0], sy-m.p[1]) < 9) { pushUndoSnapshot(); dragTop = { mode: m.mode, orig: { ...act } }; cvT.setPointerCapture(e.pointerId); return; }
+          }
+        }
+        for (let i = boxes.length - 1; i >= 0; i--) {
+          if (!isBoxVisibleByFilter(boxes[i])) continue;
+          const b = boxes[i], dx = bx-b.cx, dy = by-b.cy;
+          const lx = dx*Math.cos(-b.yaw) - dy*Math.sin(-b.yaw), ly = dx*Math.sin(-b.yaw) + dy*Math.cos(-b.yaw);
+          if (Math.abs(lx) <= b.l/2 + 0.35 && Math.abs(ly) <= b.w/2 + 0.35) {
+            if (i !== activeBoxIdx) selectBox(i);
+            pushUndoSnapshot(); dragTop = { mode: 'move', dx: b.cx-bx, dy: b.cy-by }; cvT.setPointerCapture(e.pointerId); return;
+          }
+        }
+        dragTop = { mode: 'pan', sx, sy, ox: bevCenter.x, oy: bevCenter.y, moved: false }; cvT.setPointerCapture(e.pointerId);
+      });
+      cvT.addEventListener('pointermove', e => {
+        const [sx, sy] = getPos(cvT, e), [bx, by] = screenToTop(cvT, sx, sy);
+        if (placingMode && ghostBox) { ghostBox.cx = bx; ghostBox.cy = by; renderAll(); return; }
+        if (!dragTop) return;
+        if (dragTop.mode === 'pan') {
+          if (Math.hypot(sx - dragTop.sx, sy - dragTop.sy) > 4) dragTop.moved = true;
+          const s = topScale(cvT); bevCenter.x = dragTop.ox - (sx-dragTop.sx)/s; bevCenter.y = dragTop.oy + (sy-dragTop.sy)/s; renderTop(); return;
+        }
+        const b = getActiveBox(); if (!b) return;
+        if (dragTop.mode === 'move') { b.cx = bx + dragTop.dx; b.cy = by + dragTop.dy; }
+        else if (dragTop.mode === 'yaw') b.yaw = Math.atan2(by - b.cy, bx - b.cx);
+        else applySingleEdgeResizeXY(b, dragTop.orig, dragTop.mode, bx, by);
+        markInteraction(); syncSlidersFromBox(); renderAll();
+      });
+      cvT.addEventListener('pointerup', () => {
+        if (dragTop && dragTop.mode === 'pan' && !dragTop.moved && !placingMode) deselectBox();
+        dragTop = null;
+      });
+
+      // SIDE (#3 pan outside box, #6 single-edge len+/len-/top/bot, #7 diagonal 4-edge corner)
+      const cvS = document.getElementById('canvas-side');
+      cvS.addEventListener('wheel', e => {
+        e.preventDefault(); recordActivity();
+        orthoSpan = Math.max(2.0, Math.min(16.0, orthoSpan + e.deltaY * 0.006)); renderSide(); renderFront();
+      }, { passive: false });
+      cvS.addEventListener('pointerdown', e => {
+        const b = getActiveBox(); if (!b || placingMode) return;
+        recordActivity();
+        const [sx, sy] = getPos(cvS, e), refU = sidePanU, refZ = b.cz + sidePanZ;
+        const [u, z] = screenToOrtho(cvS, sx, sy, refU, refZ);
+        const [x1, yTop] = orthoToScreen(cvS, -b.l/2, b.cz + b.h/2, refU, refZ);
+        const [x2, yBot] = orthoToScreen(cvS,  b.l/2, b.cz - b.h/2, refU, refZ);
+        const orig = { ...b };
+
+        // #7: Check 4 corners first
+        if ([[x1,yTop],[x2,yTop],[x1,yBot],[x2,yBot]].some(([kx,ky]) => Math.hypot(sx-kx, sy-ky) < 9)) {
+          pushUndoSnapshot(); dragSide = { mode: 'corner', orig, refU, refZ };
+        } else if (Math.abs(sy - yTop) < 9 && sx >= x1-6 && sx <= x2+6) { pushUndoSnapshot(); dragSide = { mode: 'top', orig, refU, refZ }; }
+        else if (Math.abs(sy - yBot) < 9 && sx >= x1-6 && sx <= x2+6) { pushUndoSnapshot(); dragSide = { mode: 'bot', orig, refU, refZ }; }
+        else if (Math.abs(sx - x2) < 9 && sy >= yTop-6 && sy <= yBot+6) { pushUndoSnapshot(); dragSide = { mode: 'len+', orig, refU, refZ }; }
+        else if (Math.abs(sx - x1) < 9 && sy >= yTop-6 && sy <= yBot+6) { pushUndoSnapshot(); dragSide = { mode: 'len-', orig, refU, refZ }; }
+        else if (sx >= x1 && sx <= x2 && sy >= yTop && sy <= yBot) { pushUndoSnapshot(); dragSide = { mode: 'move', startU: u, startZ: z, orig, refU, refZ }; }
+        else { dragSide = { mode: 'pan', sx, sy, origPanU: sidePanU, origPanZ: sidePanZ }; }
+        cvS.setPointerCapture(e.pointerId);
+      });
+      cvS.addEventListener('pointermove', e => {
+        const b = getActiveBox(); if (!dragSide || !b) return;
+        const [sx, sy] = getPos(cvS, e);
+        if (dragSide.mode === 'pan') {
+          const sc = Math.min(cvS.width, cvS.height) / (2 * orthoSpan);
+          sidePanU = dragSide.origPanU - (sx - dragSide.sx)/sc; sidePanZ = dragSide.origPanZ + (sy - dragSide.sy)/sc;
+          renderSide(); return;
+        }
+        const [u, z] = screenToOrtho(cvS, sx, sy, dragSide.refU, dragSide.refZ), ob = dragSide.orig;
+        if (dragSide.mode === 'corner') {
+          b.l = Math.max(0.3, Math.min(14.0, Math.abs(u) * 2));
+          b.h = Math.max(0.4, Math.min(4.5, Math.abs(z - ob.cz) * 2));
+          b.cx = ob.cx; b.cy = ob.cy; b.cz = ob.cz;
+        } else if (dragSide.mode === 'top') {
+          const bz = ob.cz - ob.h/2, nt = Math.max(bz+0.4, Math.min(4.5, z)); b.h = nt-bz; b.cz = (nt+bz)/2;
+        } else if (dragSide.mode === 'bot') {
+          const tz = ob.cz + ob.h/2, nb = Math.min(tz-0.4, Math.max(-3.0, z)); b.h = tz-nb; b.cz = (tz+nb)/2;
+        } else if (dragSide.mode === 'len+') {
+          const backX = -ob.l/2, frontX = Math.max(backX+0.3, Math.min(backX+14.0, u)), sh = (frontX+backX)/2;
+          b.l = frontX - backX; b.cx = ob.cx + sh*Math.cos(ob.yaw); b.cy = ob.cy + sh*Math.sin(ob.yaw);
+        } else if (dragSide.mode === 'len-') {
+          const frontX = ob.l/2, backX = Math.min(frontX-0.3, Math.max(frontX-14.0, u)), sh = (frontX+backX)/2;
+          b.l = frontX - backX; b.cx = ob.cx + sh*Math.cos(ob.yaw); b.cy = ob.cy + sh*Math.sin(ob.yaw);
+        } else {
+          const du = u - dragSide.startU;
+          b.cx = ob.cx + du*Math.cos(ob.yaw); b.cy = ob.cy + du*Math.sin(ob.yaw);
+          b.cz = Math.max(-3.0, Math.min(3.5, ob.cz + (z - dragSide.startZ)));
+        }
+        markInteraction(); syncSlidersFromBox(); renderAll();
+      });
+      cvS.addEventListener('pointerup', () => { dragSide = null; });
+
+      // FRONT (#3 pan outside box, #6 single-edge wid+/wid-/top/bot, #7 diagonal 4-edge corner)
+      const cvF = document.getElementById('canvas-front');
+      cvF.addEventListener('wheel', e => {
+        e.preventDefault(); recordActivity();
+        orthoSpan = Math.max(2.0, Math.min(16.0, orthoSpan + e.deltaY * 0.006)); renderSide(); renderFront();
+      }, { passive: false });
+      cvF.addEventListener('pointerdown', e => {
+        const b = getActiveBox(); if (!b || placingMode) return;
+        recordActivity();
+        const [sx, sy] = getPos(cvF, e), refU = frontPanU, refZ = b.cz + frontPanZ;
+        const [u, z] = screenToOrtho(cvF, sx, sy, refU, refZ);
+        const [x1, yTop] = orthoToScreen(cvF, -b.w/2, b.cz + b.h/2, refU, refZ);
+        const [x2, yBot] = orthoToScreen(cvF,  b.w/2, b.cz - b.h/2, refU, refZ);
+        const orig = { ...b };
+
+        if ([[x1,yTop],[x2,yTop],[x1,yBot],[x2,yBot]].some(([kx,ky]) => Math.hypot(sx-kx, sy-ky) < 9)) {
+          pushUndoSnapshot(); dragFront = { mode: 'corner', orig, refU, refZ };
+        } else if (Math.abs(sy - yTop) < 9 && sx >= x1-6 && sx <= x2+6) { pushUndoSnapshot(); dragFront = { mode: 'top', orig, refU, refZ }; }
+        else if (Math.abs(sy - yBot) < 9 && sx >= x1-6 && sx <= x2+6) { pushUndoSnapshot(); dragFront = { mode: 'bot', orig, refU, refZ }; }
+        else if (Math.abs(sx - x2) < 9 && sy >= yTop-6 && sy <= yBot+6) { pushUndoSnapshot(); dragFront = { mode: 'wid+', orig, refU, refZ }; }
+        else if (Math.abs(sx - x1) < 9 && sy >= yTop-6 && sy <= yBot+6) { pushUndoSnapshot(); dragFront = { mode: 'wid-', orig, refU, refZ }; }
+        else if (sx >= x1 && sx <= x2 && sy >= yTop && sy <= yBot) { pushUndoSnapshot(); dragFront = { mode: 'move', startU: u, startZ: z, orig, refU, refZ }; }
+        else { dragFront = { mode: 'pan', sx, sy, origPanU: frontPanU, origPanZ: frontPanZ }; }
+        cvF.setPointerCapture(e.pointerId);
+      });
+      cvF.addEventListener('pointermove', e => {
+        const b = getActiveBox(); if (!dragFront || !b) return;
+        const [sx, sy] = getPos(cvF, e);
+        if (dragFront.mode === 'pan') {
+          const sc = Math.min(cvF.width, cvF.height) / (2 * orthoSpan);
+          frontPanU = dragFront.origPanU - (sx - dragFront.sx)/sc; frontPanZ = dragFront.origPanZ + (sy - dragFront.sy)/sc;
+          renderFront(); return;
+        }
+        const [u, z] = screenToOrtho(cvF, sx, sy, dragFront.refU, dragFront.refZ), ob = dragFront.orig;
+        if (dragFront.mode === 'corner') {
+          b.w = Math.max(0.3, Math.min(4.5, Math.abs(u) * 2));
+          b.h = Math.max(0.4, Math.min(4.5, Math.abs(z - ob.cz) * 2));
+          b.cx = ob.cx; b.cy = ob.cy; b.cz = ob.cz;
+        } else if (dragFront.mode === 'top') {
+          const bz = ob.cz - ob.h/2, nt = Math.max(bz+0.4, Math.min(4.5, z)); b.h = nt-bz; b.cz = (nt+bz)/2;
+        } else if (dragFront.mode === 'bot') {
+          const tz = ob.cz + ob.h/2, nb = Math.min(tz-0.4, Math.max(-3.0, z)); b.h = tz-nb; b.cz = (tz+nb)/2;
+        } else if (dragFront.mode === 'wid+') {
+          const rightY = -ob.w/2, leftY = Math.max(rightY+0.3, Math.min(rightY+4.5, u)), sh = (leftY+rightY)/2;
+          b.w = leftY - rightY; b.cx = ob.cx - sh*Math.sin(ob.yaw); b.cy = ob.cy + sh*Math.cos(ob.yaw);
+        } else if (dragFront.mode === 'wid-') {
+          const leftY = ob.w/2, rightY = Math.min(leftY-0.3, Math.max(leftY-4.5, u)), sh = (leftY+rightY)/2;
+          b.w = leftY - rightY; b.cx = ob.cx - sh*Math.sin(ob.yaw); b.cy = ob.cy + sh*Math.cos(ob.yaw);
+        } else {
+          const du = u - dragFront.startU;
+          b.cx = ob.cx - du*Math.sin(ob.yaw); b.cy = ob.cy + du*Math.cos(ob.yaw);
+          b.cz = Math.max(-3.0, Math.min(3.5, ob.cz + (z - dragFront.startZ)));
+        }
+        markInteraction(); syncSlidersFromBox(); renderAll();
+      });
+      cvF.addEventListener('pointerup', () => { dragFront = null; });
+
+      // CAMERA 2D: Wheel zoom around cursor + Drag pan + Dbl-click reset (3D cuboids stay locked!)
+      const cvC = document.getElementById('canvas-cam');
+      let dragCam2D = null;
+      cvC.addEventListener('wheel', e => {
+        e.preventDefault(); recordActivity();
+        const [sx, sy] = getPos(cvC, e);
+        const oldZ = cam2DZoom;
+        const newZ = Math.max(1.0, Math.min(8.0, oldZ * (e.deltaY < 0 ? 1.18 : 1 / 1.18)));
+        if (newZ !== oldZ) {
+          const ratio = newZ / oldZ;
+          cam2DPanX = (sx - cvC.width / 2) - ((sx - cvC.width / 2) - cam2DPanX) * ratio;
+          cam2DPanY = (sy - cvC.height / 2) - ((sy - cvC.height / 2) - cam2DPanY) * ratio;
+          cam2DZoom = newZ;
+          if (cam2DZoom <= 1.01) { cam2DZoom = 1.0; cam2DPanX = 0; cam2DPanY = 0; }
+          renderCam();
+        }
+      }, { passive: false });
+      cvC.addEventListener('pointerdown', e => {
+        recordActivity();
+        const [sx, sy] = getPos(cvC, e);
+        dragCam2D = { sx, sy, origPanX: cam2DPanX, origPanY: cam2DPanY };
+        cvC.setPointerCapture(e.pointerId);
+        cvC.style.cursor = 'grabbing';
+      });
+      cvC.addEventListener('pointermove', e => {
+        if (!dragCam2D) { cvC.style.cursor = cam2DZoom > 1.01 ? 'grab' : 'zoom-in'; return; }
+        const [sx, sy] = getPos(cvC, e);
+        cam2DPanX = dragCam2D.origPanX + (sx - dragCam2D.sx);
+        cam2DPanY = dragCam2D.origPanY + (sy - dragCam2D.sy);
+        renderCam();
+      });
+      cvC.addEventListener('pointerup', () => {
+        dragCam2D = null;
+        cvC.style.cursor = cam2DZoom > 1.01 ? 'grab' : 'zoom-in';
+      });
+      cvC.addEventListener('dblclick', () => { resetCam2D(); });
+    }
+
+    document.addEventListener('keydown', e => {
+      if (!document.body.classList.contains('in-workspace') || document.activeElement.tagName === 'INPUT') return;
+      const k = e.key.toLowerCase();
+      if (k === 'd' && document.activeElement.tagName !== 'SELECT') { e.preventDefault(); goPrevFrame(); return; }
+      if (!timerRunning || document.activeElement.tagName === 'SELECT') return;
+      if (e.key === 'Escape' && cam2DExpanded) { toggleExpand2D(false); return; }
+      if (e.key === 'Escape' && placingMode) { setPlacingMode(false); return; }
+      if (e.key === 'Escape' && activeBoxIdx >= 0) { deselectBox(); return; }
+      if (k === 'p') { if (pauseBeganAt === null) manualPause(); else resumeFromPause(); return; }
+      if (pauseBeganAt !== null) return;
+      if (k === 'n') { e.preventDefault(); togglePlacingMode(); return; }
+      if (k === 'f') { e.preventDefault(); confirmAndNext(); return; }
+      if (k === 'd') { e.preventDefault(); goPrevFrame(); return; }
+      if (e.code === 'Space') { e.preventDefault(); cycleSweepMode(); return; }
+      if (k === 'i') { toggleIsoMode(); return; }
+      if (k === 'b') { toggleBgMode(); return; }
+      if (k === 'c') { toggleDtColorMode(); return; }
+      if (k === 'z') { undoEdit(); return; }
+      if (k === 'h' && curItem && (curItem.caseData.split === 'A1' || curItem.caseData.split === 'A2')) { toggleTargetPins(); return; }
+      if (e.key === 'Tab' && boxes.length > 1) { e.preventDefault(); focusOnBox((activeBoxIdx + 1) % boxes.length); return; }
+      if ((e.key === 'Delete' || e.key === 'Backspace') && activeBoxIdx >= 0 && !placingMode) { e.preventDefault(); deleteBox(activeBoxIdx); return; }
+
+      const b = getActiveBox(); if (!b || placingMode) return;
+      if (['arrowup','arrowdown','arrowleft','arrowright','q','e','r','t'].includes(k)) {
+        e.preventDefault(); pushUndoSnapshot();
+        if (k === 'arrowup') b.cy += 0.1;
+        else if (k === 'arrowdown') b.cy -= 0.1;
+        else if (k === 'arrowleft') b.cx -= 0.1;
+        else if (k === 'arrowright') b.cx += 0.1;
+        else if (k === 'q') b.yaw = wrapAngle(b.yaw + 3*Math.PI/180);
+        else if (k === 'e') b.yaw = wrapAngle(b.yaw - 3*Math.PI/180);
+        else if (k === 'r') b.cz += 0.08;
+        else if (k === 't') b.cz -= 0.08;
+        markInteraction(); syncSlidersFromBox(); renderAll();
+      }
+    });
+
+    // =========================================================================
+    // 10. SUMMARY & 14-COLUMN CSV EXPORT
+    // =========================================================================
+    function buildCSV(rows) {
+      const cols = [
+        'annotator','case_id','part','mode','is_warmup',
+        'active_seconds','thinking_sec','editing_sec','paused_seconds',
+        'interaction_count','edited_box','yaw_diff_deg','iou_3d','note'
+      ];
+      const esc = v => { const s = String(v ?? ''); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+      return [cols.join(','), ...rows.map(r => cols.map(c => esc(r[c])).join(','))].join('\n');
+    }
+    function triggerDownload(text, filename, mime = 'text/csv;charset=utf-8;') {
+      const blob = new Blob([text], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = filename; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    }
+    function escXml(v) {
+      return String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+    function buildXML() {
+      const sceneName = (sessionQueue[0] && sessionQueue[0].caseData.scene_name) || '';
+      const lines = [
+        '<?xml version="1.0" encoding="utf-8"?>',
+        '<annotations>',
+        '  <version>1.1</version>',
+        '  <meta>',
+        '    <task>',
+        '      <name>M45_Video360_M45_Studio</name>',
+        `      <annotator>${escXml(annotator)}</annotator>`,
+        `      <split>${escXml(currentSplitKey)}</split>`,
+        `      <scene>${escXml(sceneName)}</scene>`,
+        `      <frames>${sessionQueue.length}</frames>`,
+        `      <exported_at>${new Date().toISOString()}</exported_at>`,
+        '    </task>',
+        '  </meta>',
+      ];
+      sessionQueue.forEach((item, idx) => {
+        const c = item.caseData;
+        const log = logsByIdx[idx] || {};
+        const frBoxes = savedBoxesByIdx[idx] || [];
+        lines.push(
+          `  <frame id="${idx}" case_id="${escXml(c.case_id)}" scene="${escXml(c.scene_name || '')}" ` +
+          `active_seconds="${escXml(log.active_seconds ?? 0)}" iou_3d="${escXml(log.iou_3d ?? '')}" yaw_diff_deg="${escXml(log.yaw_diff_deg ?? '')}">`
+        );
+        frBoxes.forEach((b, bi) => {
+          lines.push(
+            `    <cuboid id="${bi + 1}" label="${escXml(b.label || 'car')}" source="manual" ` +
+            `cx="${Number(b.cx).toFixed(4)}" cy="${Number(b.cy).toFixed(4)}" cz="${Number(b.cz).toFixed(4)}" ` +
+            `l="${Number(b.l).toFixed(4)}" w="${Number(b.w).toFixed(4)}" h="${Number(b.h).toFixed(4)}" ` +
+            `yaw="${Number(b.yaw).toFixed(5)}"/>`
+          );
+        });
+        lines.push('  </frame>');
+      });
+      lines.push('</annotations>');
+      return lines.join('\n');
+    }
+    function downloadCurrentCSV() { triggerDownload(buildCSV(getOrderedLogs()), `video_m45_timing_${makeSafeFilePart(annotator)}_${currentSplitKey}.csv`, 'text/csv;charset=utf-8;'); }
+    function downloadCurrentXML() { triggerDownload(buildXML(), `video_m45_labels_${makeSafeFilePart(annotator)}_${currentSplitKey}.xml`, 'application/xml;charset=utf-8;'); }
+    function downloadSavedCSV() { const s = localStorage.getItem('m45_video_m45_last_csv'); if (s) triggerDownload(s, 'video_m45_timing_backup.csv'); }
+    function finishSession() {
+      currentIdx = 0;
+      loadCaseAt(0);
+    }
+
+    initPage();
+  </script>
+</body>
+</html>

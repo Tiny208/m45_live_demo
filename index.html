@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Xác định độ khó của vật thể và hỗ trợ label vật ít điểm trên 3D | Đội 058 — Sông Dài</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --navy: #0f172a;
+      --body: #334155;
+      --muted: #475569;
+      --ruby: #e11d48;
+      --ruby-dark: #be123c;
+      --teal: #0d9488;
+      --indigo: #4f46e5;
+      --green: #16a34a;
+      --amber: #d97706;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--body);
+      line-height: 1.55;
+    }
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 36px 24px 56px;
+    }
+    .tag {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--ruby);
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+    h1 {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 34px;
+      font-weight: 800;
+      color: var(--navy);
+      line-height: 1.18;
+      letter-spacing: -0.02em;
+    }
+    .title-bar {
+      width: 72px;
+      height: 4px;
+      background: var(--ruby);
+      border-radius: 2px;
+      margin: 12px 0 16px;
+    }
+    .lead {
+      font-size: 15.5px;
+      color: var(--muted);
+      max-width: 820px;
+      margin-bottom: 24px;
+    }
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 20px;
+      align-items: center;
+      margin-bottom: 28px;
+    }
+    .thumb {
+      width: 100%;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+      display: block;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+    .kpi {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-left: 5px solid var(--ruby);
+      border-radius: 8px;
+      padding: 14px 16px;
+    }
+    .kpi.teal { border-left-color: var(--teal); }
+    .kpi.indigo { border-left-color: var(--indigo); }
+    .kpi.green { border-left-color: var(--green); }
+    .kpi-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+    .kpi-val {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--navy);
+      margin: 3px 0;
+    }
+    .kpi-sub { font-size: 12px; color: var(--muted); }
+
+    .section-title {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 19px;
+      font-weight: 800;
+      color: var(--navy);
+      margin-bottom: 14px;
+    }
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-left: 5px solid var(--ruby);
+      border-radius: 10px;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .card.teal { border-left-color: var(--teal); }
+    .card.indigo { border-left-color: var(--indigo); }
+    .card h3 {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--navy);
+    }
+    .card p { font-size: 13.5px; color: var(--body); flex: 1; }
+    .btn {
+      display: inline-block;
+      text-align: center;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 13.5px;
+      padding: 10px 16px;
+      border-radius: 8px;
+      background: var(--ruby);
+      color: #ffffff;
+      transition: background 0.15s ease;
+    }
+    .btn:hover { background: var(--ruby-dark); }
+    .btn.teal { background: var(--teal); }
+    .btn.teal:hover { background: #0f766e; }
+    .btn.indigo { background: var(--indigo); }
+    .btn.indigo:hover { background: #4338ca; }
+
+    .guide-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-left: 5px solid var(--amber);
+      border-radius: 10px;
+      padding: 18px 22px;
+      margin-bottom: 24px;
+    }
+    .guide-box ul { padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; }
+    code {
+      font-family: 'JetBrains Mono', monospace;
+      background: #e2e8f0;
+      color: var(--navy);
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 0.9em;
+      font-weight: 600;
+    }
+    footer {
+      border-top: 1px solid var(--border);
+      padding-top: 16px;
+      font-size: 12.5px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    @media (max-width: 860px) {
+      .hero-grid, .cards { grid-template-columns: 1fr; }
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="hero-grid">
+      <div>
+        <div class="tag">LIVE MVP DEMO · ĐỘI 058 — SÔNG DÀI · AI20K</div>
+        <h1>Xác định độ khó của vật thể và hỗ trợ label vật ít điểm trên 3D</h1>
+        <div class="title-bar"></div>
+        <p class="lead">
+          Trải nghiệm trực tiếp hệ thống <strong>M45 Studio 3D 360°</strong> trên dữ liệu thật <code>nuScenes v1.0-mini</code> ngay trên trình duyệt — không cần cài đặt, không cần đăng nhập.
+        </p>
+      </div>
+      <div>
+        <img class="thumb" src="docs/assets/m45_thumbnail.png" alt="M45 Thumbnail" />
+      </div>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-label">Pilot_Red Precision (J1.5)</div>
+        <div class="kpi-val">100.0%</div>
+        <div class="kpi-sub">30/30 vs Baseline 66.67%</div>
+      </div>
+      <div class="kpi indigo">
+        <div class="kpi-label">AI Risk ROC-AUC (J2.2)</div>
+        <div class="kpi-val">0.8258</div>
+        <div class="kpi-sub">+0.0937 AUC vs Baseline</div>
+      </div>
+      <div class="kpi teal">
+        <div class="kpi-label">5-Sweep Red Rescue (J3.2)</div>
+        <div class="kpi-val">59.41%</div>
+        <div class="kpi-sub">Motion Smear chỉ 1.01%</div>
+      </div>
+      <div class="kpi green">
+        <div class="kpi-label">Tiết kiệm chi phí (D5)</div>
+        <div class="kpi-val">-57.6%</div>
+        <div class="kpi-sub">$47.9k → $20.3k / 10k frames</div>
+      </div>
+    </div>
+
+    <h2 class="section-title">Trải nghiệm trực tiếp (1-Click Live Demo cho Ban Giám Khảo)</h2>
+    <div class="cards">
+      <div class="card">
+        <h3>1. M45 Studio 3D — Cảnh V1 (Đô thị đông)</h3>
+        <p>Chuỗi 20 frame 360° 6-camera (<code>scene-0103</code>). Tích hợp phân tầng <strong>Đỏ / Vàng / Xanh</strong> theo baseline <code>1s</code>, chuyển nhanh <code>1s ↔ 5s ↔ ±2</code> và lọc đồng bộ 3D/2D/Queue.</p>
+        <a class="btn" href="source-tool/video_label_tool_m45/index.html?demo=1">Mở M45 Studio 3D (V1) →</a>
+      </div>
+      <div class="card teal">
+        <h3>2. M45 Studio 3D — Cảnh V2 (Giao lộ)</h3>
+        <p>Chuỗi 20 frame 360° 6-camera độc lập (<code>scene-0916</code>) dùng trong thí nghiệm đối chứng chéo 5 người (200 frames chấm trực tiếp Ground Truth <code>nuScenes ≤ 45m</code>).</p>
+        <a class="btn teal" href="source-tool/video_label_tool_m45/index.html?demo=V2">Mở M45 Studio 3D (V2) →</a>
+      </div>
+      <div class="card indigo">
+        <h3>3. Slide Thuyết Trình 10 Trang</h3>
+        <p>Bộ slide tổng kết đầy đủ bài toán, chi phí thời gian hiệu dụng (<code>-32.6%</code>), giải pháp M45, thực nghiệm người thật &amp; lộ trình V2 (hỗ trợ xuất PDF).</p>
+        <a class="btn indigo" href="docs/m45_final_presentation.html">Xem Slide Deck (10 trang) →</a>
+      </div>
+    </div>
+
+    <div class="guide-box">
+      <h3 style="font-family:'Plus Jakarta Sans',sans-serif; font-size:15px; color:var(--navy); margin-bottom:8px;">Hướng dẫn thao tác nhanh trong M45 Studio 3D (30 giây)</h3>
+      <ul>
+        <li><strong>Nhấn phím <code>Space</code></strong> (hoặc bấm nút <code>1s / 5s / ±2</code>): So sánh trực tiếp mây điểm LiDAR 1-sweep thưa điểm với 5-sweep / ±2 được cứu điểm — màu cảnh báo Đỏ/Vàng/Xanh vẫn khóa chuẩn theo <code>1s</code>.</li>
+        <li><strong>Bấm bộ lọc <code>Chỉ Đỏ</code> / <code>Chỉ Vàng</code> / <code>⚡ Đang chạy (&gt; 0.5 m/s)</code>:</strong> Lọc đồng bộ các ca khó hoặc xe di chuyển nhanh trên cả khung 3D, Top-View, Camera 2D và danh sách hàng đợi.</li>
+        <li><strong>Nhấn nút <code>Δt</code> (hoặc phím <code>C</code>):</strong> Tô màu tách biệt điểm ở frame hiện tại <code>t = 0</code> (xanh lơ) với đuôi sweep tích lũy <code>Δt</code> (vàng/tím) để nhận diện rõ <em>Motion Smear</em> trên xe chạy nhanh.</li>
+        <li><strong>Bấm chọn bất kỳ hộp 3D nào:</strong> Khung ảnh 2D bên phải tự động xoay đúng 1 trong <strong>6 camera 360°</strong> khớp hướng vật thể; bấm <strong>Phóng to 2D</strong> để soi chi tiết hộp chiếu lên ảnh thật.</li>
+        <li><strong>Xoay / Zoom 3D:</strong> Kéo chuột trái để xoay, chuột phải để dịch chuyển, cuộn chuột để phóng to/thu nhỏ; bấm <code>Next / Prev</code> để chuyển qua 20 frame liên tiếp.</li>
+      </ul>
+    </div>
+
+    <footer>
+      <span><strong>Đội A-058:</strong> Thiên · Hùng · Khiêm · Đạt · Đức Anh</span>
+      <span><a href="https://github.com/AI20K-Build-Phase-Cohort-5/A-058" style="color:var(--navy);font-weight:700;">GitHub Repository (AI20K-Build-Phase-Cohort-5/A-058)</a></span>
+    </footer>
+  </div>
+</body>
+</html>
