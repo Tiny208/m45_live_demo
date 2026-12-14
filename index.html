@@ -119,7 +119,7 @@
     }
     .cards {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(2, 1fr);
       gap: 16px;
       margin-bottom: 28px;
     }
@@ -212,41 +212,36 @@
 
     <div class="kpi-grid">
       <div class="kpi">
-        <div class="kpi-label">Pilot_Red Precision (J1.5)</div>
+        <div class="kpi-label">Pilot_Red Precision (Blind Test)</div>
         <div class="kpi-val">100.0%</div>
         <div class="kpi-sub">30/30 vs Baseline 66.67%</div>
       </div>
       <div class="kpi indigo">
-        <div class="kpi-label">AI Risk ROC-AUC (J2.2)</div>
+        <div class="kpi-label">AI Risk ROC-AUC (CenterPoint)</div>
         <div class="kpi-val">0.8258</div>
         <div class="kpi-sub">+0.0937 AUC vs Baseline</div>
       </div>
       <div class="kpi teal">
-        <div class="kpi-label">5-Sweep Red Rescue (J3.2)</div>
+        <div class="kpi-label">5-Sweep Red Rescue</div>
         <div class="kpi-val">59.41%</div>
         <div class="kpi-sub">Motion Smear chỉ 1.01%</div>
       </div>
       <div class="kpi green">
-        <div class="kpi-label">Tiết kiệm chi phí (D5)</div>
-        <div class="kpi-val">-57.6%</div>
-        <div class="kpi-sub">$47.9k → $20.3k / 10k frames</div>
+        <div class="kpi-label">Giảm tổng giờ công thực</div>
+        <div class="kpi-val">-32.6%</div>
+        <div class="kpi-sub">4.20s → 2.83s / hộp đạt chuẩn</div>
       </div>
     </div>
 
     <h2 class="section-title">Trải nghiệm trực tiếp (1-Click Live Demo cho Ban Giám Khảo)</h2>
     <div class="cards">
       <div class="card">
-        <h3>1. M45 Studio 3D — Cảnh V1 (Đô thị đông)</h3>
-        <p>Chuỗi 20 frame 360° 6-camera (<code>scene-0103</code>). Tích hợp phân tầng <strong>Đỏ / Vàng / Xanh</strong> theo baseline <code>1s</code>, chuyển nhanh <code>1s ↔ 5s ↔ ±2</code> và lọc đồng bộ 3D/2D/Queue.</p>
-        <a class="btn" href="source-tool/video_label_tool_m45/index.html?demo=1">Mở M45 Studio 3D (V1) →</a>
-      </div>
-      <div class="card teal">
-        <h3>2. M45 Studio 3D — Cảnh V2 (Giao lộ)</h3>
-        <p>Chuỗi 20 frame 360° 6-camera độc lập (<code>scene-0916</code>) dùng trong thí nghiệm đối chứng chéo 5 người (200 frames chấm trực tiếp Ground Truth <code>nuScenes ≤ 45m</code>).</p>
-        <a class="btn teal" href="source-tool/video_label_tool_m45/index.html?demo=V2">Mở M45 Studio 3D (V2) →</a>
+        <h3>1. M45 Studio 3D — Demo Trực Tiếp (scene-0655)</h3>
+        <p>Chuỗi 10 frame 360° 6-camera (<code>scene-0655</code>) chọn lọc ca cứu điểm rõ nét nhất (Đỏ <code>3 → 63 điểm</code> và loạt xe Vàng → Xanh). Tích hợp chuyển nhanh <code>1s ↔ 5s ↔ ±2</code>, tắt nền <code>BG</code> và lọc đồng bộ 3D/2D/Queue.</p>
+        <a class="btn" href="source-tool/video_label_tool_m45/index.html?demo=1">Mở M45 Studio 3D (scene-0655) →</a>
       </div>
       <div class="card indigo">
-        <h3>3. Slide Thuyết Trình 10 Trang</h3>
+        <h3>2. Slide Thuyết Trình 10 Trang</h3>
         <p>Bộ slide tổng kết đầy đủ bài toán, chi phí thời gian hiệu dụng (<code>-32.6%</code>), giải pháp M45, thực nghiệm người thật &amp; lộ trình V2 (hỗ trợ xuất PDF).</p>
         <a class="btn indigo" href="docs/m45_final_presentation.html">Xem Slide Deck (10 trang) →</a>
       </div>
@@ -259,7 +254,7 @@
         <li><strong>Bấm bộ lọc <code>Chỉ Đỏ</code> / <code>Chỉ Vàng</code> / <code>⚡ Đang chạy (&gt; 0.5 m/s)</code>:</strong> Lọc đồng bộ các ca khó hoặc xe di chuyển nhanh trên cả khung 3D, Top-View, Camera 2D và danh sách hàng đợi.</li>
         <li><strong>Nhấn nút <code>Δt</code> (hoặc phím <code>C</code>):</strong> Tô màu tách biệt điểm ở frame hiện tại <code>t = 0</code> (xanh lơ) với đuôi sweep tích lũy <code>Δt</code> (vàng/tím) để nhận diện rõ <em>Motion Smear</em> trên xe chạy nhanh.</li>
         <li><strong>Bấm chọn bất kỳ hộp 3D nào:</strong> Khung ảnh 2D bên phải tự động xoay đúng 1 trong <strong>6 camera 360°</strong> khớp hướng vật thể; bấm <strong>Phóng to 2D</strong> để soi chi tiết hộp chiếu lên ảnh thật.</li>
-        <li><strong>Xoay / Zoom 3D:</strong> Kéo chuột trái để xoay, chuột phải để dịch chuyển, cuộn chuột để phóng to/thu nhỏ; bấm <code>Next / Prev</code> để chuyển qua 20 frame liên tiếp.</li>
+        <li><strong>Xoay / Zoom 3D &amp; Tắt nền:</strong> Kéo chuột trái để xoay, cuộn chuột để zoom, bấm nút <code>BG</code> để ẩn điểm sàn/tường và bấm <code>Next / Prev</code> để xem 10 frame liên tiếp của <code>scene-0655</code>.</li>
       </ul>
     </div>
 

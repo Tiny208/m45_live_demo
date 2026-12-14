@@ -402,21 +402,18 @@
 <body>
   <header>
     <div class="brand">
-      <span class="brand-tag" style="color:#059669;">M45 STUDIO 3D · LIVE DEMO (1s / 5s / &plusmn;2 · &Delta;t)</span>
-      <h1>M45 LiDAR 3D Difficulty Analyzer &amp; Multi-Sweep Studio</h1>
+      <span class="brand-tag" style="color:#059669;">M45 STUDIO · TEST #2 (1s / 5s / &plusmn;2)</span>
+      <h1>Tool Gán Nhãn Cuboid 3D &amp; Đo Thời Gian</h1>
     </div>
-    <div class="top-pills" id="header-pills" style="display:flex;">
-      <a href="../../index.html" style="text-decoration:none;font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px;background:#f1f5f9;border:1px solid #cbd5e1;color:#0f172a;">&larr; Trang chủ Demo</a>
-      <button onclick="startDemoMode('V1')" id="btn-demo-v1" style="font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px;cursor:pointer;border:1px solid #cbd5e1;background:#0f172a;color:#fff;">Cảnh V1</button>
-      <button onclick="startDemoMode('V2')" id="btn-demo-v2" style="font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px;cursor:pointer;border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;">Cảnh V2</button>
-      <span class="pill rec-pill" id="pill-rec" style="display:none !important;"></span>
+    <div class="top-pills" id="header-pills" style="display:none;">
+      <span class="pill rec-pill" id="pill-rec" style="display:none;" title="Đang ghi màn hình phiên gán nhãn (tự tải khi xong)"><span class="rec-dot"></span>REC 00:00</span>
       <span class="pill placing" id="pill-placing" style="display:none;">ĐANG ĐẶT CUBOID: Single-click 3D để Zoom · Double-click để Chốt · Esc hủy</span>
-      <span class="pill indigo" id="pill-annotator" style="display:none !important;">Demo</span>
-      <span class="pill" id="pill-case">V1_01</span>
+      <span class="pill indigo" id="pill-annotator">User</span>
+      <span class="pill" id="pill-case">A1_01</span>
       <span class="pill emerald" id="pill-boxes">Cuboids: 0</span>
-      <span class="pill ruby" id="pill-timer" style="display:none !important;"></span>
-      <span class="pill" id="pill-paused" style="display:none !important;"></span>
-      <span class="pill" id="pill-ops" style="display:none !important;"></span>
+      <span class="pill ruby" id="pill-timer">Active: 0.00s</span>
+      <span class="pill" id="pill-paused">Paused: 0.00s</span>
+      <span class="pill" id="pill-ops">Ops: 0</span>
     </div>
   </header>
 
@@ -428,8 +425,8 @@
     <button class="success" id="btn-confirm" onclick="confirmAndNext()">Frame tiếp (<kbd>F</kbd>) &rarr;</button>
   </div>
 
-  <!-- 1. SETUP SCREEN (Hidden in Live Demo Mode) -->
-  <section class="setup-wrap" id="setup-screen" style="display:none !important;">
+  <!-- 1. SETUP SCREEN -->
+  <section class="setup-wrap" id="setup-screen">
     <div class="card">
       <h2>Thiết lập Phiên Gán Nhãn Video 3D — ĐÃ TÍCH HỢP M45 STUDIO (20 Frame)</h2>
       <div id="chrome-warn-banner" style="display:none;margin:10px 0;padding:10px 12px;border-radius:8px;background:#fef2f2;border:1.5px solid #ef4444;color:#991b1b;font-size:13px;">
@@ -474,7 +471,7 @@
 
       <div class="btn-row" style="margin-top:14px;">
         <button class="primary" onclick="startSession()" style="padding:9px 16px;font-size:13px;">Bắt đầu Gán Nhãn &rarr;</button>
-        <button onclick="startDemoMode('V1')" style="padding:9px 16px;font-size:13px;background:#0d9488;border-color:#0d9488;color:#ffffff;font-weight:700;">Xem Demo Giám Khảo (Không cần ghi màn hình) &rarr;</button>
+        <button onclick="startDemoMode('V1')" style="padding:9px 16px;font-size:13px;background:#0d9488;border-color:#0d9488;color:#ffffff;font-weight:700;">Xem Demo Giám Khảo — scene-0655 &rarr;</button>
         <button class="amber-btn" onclick="resumeSavedSession()" id="btn-resume-session" style="display:none;padding:9px 14px;font-size:13px;">Khôi phục phiên đang làm dở</button>
         <button onclick="downloadSavedCSV()" id="btn-dl-old" style="display:none;padding:9px 14px;">Tải CSV phiên đã lưu gần nhất</button>
       </div>
@@ -524,6 +521,7 @@
               <button class="sm-btn active-tog" id="btn-toggle-info" onclick="toggleM45Info()">Info</button>
               <button class="sm-btn" id="btn-toggle-dof" onclick="toggleDofDrawer()">7-DoF</button>
               <button class="sm-btn" onclick="undoEdit()">Undo (<kbd>Z</kbd>)</button>
+              <button class="sm-btn" onclick="manualPause()">Pause (<kbd>P</kbd>)</button>
             </div>
           </div>
           <div class="m45-info-bar open" id="m45-info-bar">Chọn 1 hộp để xem phân tích M45 (1s &rarr; 5s / &plusmn;2).</div>
@@ -958,8 +956,7 @@
       setTimeout(() => URL.revokeObjectURL(url), 5000);
     }
 
-    async function startScreenRecording(splitKey) { return true; }
-    async function _disabledStartScreenRecording(splitKey) {
+    async function startScreenRecording(splitKey) {
       recordedBlob = null;
       recChunks = [];
       const btnDlVid = document.getElementById('btn-dl-video');
@@ -1141,12 +1138,11 @@
       }
     });
 
-const VIDEO_ASSIGN_MAP = {"Hùng": "V2", "Thiên": "V1", "Khiêm": "V2", "Đức Anh": "V2", "Đạt": "V1"};
+const VIDEO_ASSIGN_MAP = {"Hùng": "V1", "Thiên": "V1", "Khiêm": "V1", "Đức Anh": "V1", "Đạt": "V1"};
     function initPage() {
       const cases = window.J33_CASES || [];
-      const cnt = k => cases.filter(c => c.split === k).length;
       document.getElementById('loaded-summary').textContent =
-        `Video 1 (scene-0103): ${cnt('V1')} frame · Video 2 (scene-0916): ${cnt('V2')} frame — Tích hợp đầy đủ M45 Studio (1s / 5s / ±2 + Phân luồng Đỏ/Vàng/Xanh). Tự động đảo video ngược với đợt 1.`;
+        `Demo chuẩn M45 Studio (scene-0655): ${cases.length} frame liên tiếp 360° 6-camera — Tích hợp đầy đủ 1s / 5s / ±2, tắt nền BG & phân tầng Đỏ/Vàng/Xanh.`;
       const prevName = localStorage.getItem('m45_video_m45_annotator_name');
       if (prevName) document.getElementById('in-annotator').value = prevName;
       if (localStorage.getItem('m45_video_m45_last_csv')) {
@@ -1231,13 +1227,10 @@ const VIDEO_ASSIGN_MAP = {"Hùng": "V2", "Thiên": "V1", "Khiêm": "V2", "Đức
     }
 
     function startDemoMode(splitKey = 'V1') {
-      const targetSplit = (splitKey === 'V2') ? 'V2' : 'V1';
-      annotator = 'Demo';
+      const targetSplit = 'V1';
+      annotator = 'Demo Giám Khảo';
       currentSplitKey = targetSplit;
-      sessionQueue = (window.J33_CASES || []).filter(c => c.split === targetSplit).map(c => ({ caseData: c, mode: c.mode }));
-      if (!sessionQueue.length) {
-        sessionQueue = (window.J33_CASES || []).map(c => ({ caseData: c, mode: c.mode }));
-      }
+      sessionQueue = (window.J33_CASES || []).map(c => ({ caseData: c, mode: c.mode }));
       if (!sessionQueue.length) { alert('Không tìm thấy dữ liệu demo.'); return; }
       logsByIdx = {}; savedBoxesByIdx = {}; currentIdx = 0;
       document.body.classList.add('in-workspace');
@@ -1245,22 +1238,17 @@ const VIDEO_ASSIGN_MAP = {"Hùng": "V2", "Thiên": "V1", "Khiêm": "V2", "Đức
       document.getElementById('workspace').classList.add('active');
       document.getElementById('header-pills').style.display = 'flex';
       document.getElementById('top-progress-wrap').style.display = 'flex';
-      const b1 = document.getElementById('btn-demo-v1');
-      const b2 = document.getElementById('btn-demo-v2');
-      if (b1 && b2) {
-        b1.style.background = (targetSplit === 'V1') ? '#0f172a' : '#f8fafc';
-        b1.style.color = (targetSplit === 'V1') ? '#ffffff' : '#0f172a';
-        b2.style.background = (targetSplit === 'V2') ? '#0f172a' : '#f8fafc';
-        b2.style.color = (targetSplit === 'V2') ? '#ffffff' : '#0f172a';
-      }
+      document.getElementById('pill-annotator').textContent = 'Demo (scene-0655)';
       updateProgressBar();
       requestAnimationFrame(() => { syncCanvasSizes(); loadCaseAt(0); });
     }
 
     window.addEventListener('DOMContentLoaded', () => {
       const params = new URLSearchParams(window.location.search);
-      const demoParam = (params.get('demo') || 'V1').toUpperCase();
-      setTimeout(() => startDemoMode(demoParam === 'V2' ? 'V2' : 'V1'), 80);
+      const demoParam = params.get('demo');
+      if (demoParam) {
+        setTimeout(() => startDemoMode(demoParam.toUpperCase() === 'V2' ? 'V2' : 'V1'), 120);
+      }
     });
 
     function reset3DCamera() {
@@ -1428,11 +1416,42 @@ const VIDEO_ASSIGN_MAP = {"Hùng": "V2", "Thiên": "V1", "Khiêm": "V2", "Đức
       }
     }
 
-    function startClockLoop() { /* Disabled in Live Demo */ }
-    function recordActivity() {}
-    function enterPause(title, reason) { /* Disabled in Live Demo */ }
-    function manualPause() { /* Disabled in Live Demo */ }
-    function resumeFromPause() {}
+    function startClockLoop() {
+      if (rafTimer) cancelAnimationFrame(rafTimer);
+      const tick = () => {
+        if (!timerRunning) return;
+        const now = performance.now();
+        if (pauseBeganAt === null) {
+          if (now - lastActivityAt > IDLE_LIMIT_MS) {
+            enterPause('Tự động tạm dừng (Auto-Pause)', 'Không có thao tác chuột/phím quá 15 giây.');
+          } else {
+            document.getElementById('pill-timer').textContent = `Active: ${Math.max(0, (now - tStart - pausedMs)/1000).toFixed(2)}s`;
+          }
+        } else {
+          document.getElementById('pill-paused').textContent = `Paused: ${((pausedMs + (now - pauseBeganAt))/1000).toFixed(2)}s`;
+        }
+        rafTimer = requestAnimationFrame(tick);
+      };
+      rafTimer = requestAnimationFrame(tick);
+    }
+
+    function recordActivity() { lastActivityAt = performance.now(); }
+    function enterPause(title, reason) {
+      if (!timerRunning || pauseBeganAt !== null) return;
+      pauseBeganAt = performance.now();
+      document.getElementById('pause-title').textContent = title;
+      document.getElementById('pause-reason').textContent = reason;
+      document.getElementById('pause-overlay').classList.add('show');
+    }
+    function manualPause() { enterPause('Đã tạm dừng thủ công', 'Thời gian nghỉ sẽ được trừ khỏi active_seconds.'); }
+    function resumeFromPause() {
+      if (pauseBeganAt !== null) {
+        pausedMs += (performance.now() - pauseBeganAt); pauseBeganAt = null;
+        document.getElementById('pill-paused').textContent = `Paused: ${(pausedMs/1000).toFixed(2)}s`;
+      }
+      lastActivityAt = performance.now();
+      document.getElementById('pause-overlay').classList.remove('show');
+    }
     window.addEventListener('blur', () => { if (timerRunning && pauseBeganAt === null) enterPause('Tự động tạm dừng (Mất focus)', 'Cửa sổ mất focus.'); });
 
     // =========================================================================
@@ -2714,8 +2733,29 @@ const VIDEO_ASSIGN_MAP = {"Hùng": "V2", "Thiên": "V1", "Khiêm": "V2", "Đức
     function downloadCurrentXML() { triggerDownload(buildXML(), `video_m45_labels_${makeSafeFilePart(annotator)}_${currentSplitKey}.xml`, 'application/xml;charset=utf-8;'); }
     function downloadSavedCSV() { const s = localStorage.getItem('m45_video_m45_last_csv'); if (s) triggerDownload(s, 'video_m45_timing_backup.csv'); }
     function finishSession() {
-      currentIdx = 0;
-      loadCaseAt(0);
+      clearSavedSessionState();
+      try { localStorage.setItem('m45_video_m45_last_xml', buildXML()); } catch (_) {}
+      stopScreenRecording(true);
+      setTimeout(() => { try { downloadCurrentCSV(); } catch (_) {} }, 450);
+      setTimeout(() => { try { downloadCurrentXML(); } catch (_) {} }, 950);
+      document.body.classList.remove('in-workspace');
+      document.getElementById('workspace').classList.remove('active');
+      document.getElementById('top-progress-wrap').style.display = 'none';
+      document.getElementById('summary-screen').style.display = 'block';
+      const tbody = document.querySelector('#summary-table tbody'); tbody.innerHTML = '';
+      getOrderedLogs().forEach(r => {
+        const isPartB = String(r.part).startsWith('B');
+        const isValid = isPartB ? (r.active_seconds>=1.5 && r.active_seconds<=180.0) : (r.active_seconds>=5.0 && r.active_seconds<=300.0);
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${r.case_id}</td><td>${r.part}</td><td>${r.mode}</td>
+          <td>${r.active_seconds}</td><td>${r.thinking_sec}</td><td>${r.editing_sec}</td><td>${r.paused_seconds}</td>
+          <td>${r.interaction_count}</td><td>${r.edited_box}</td>
+          <td>${r.yaw_diff_deg}&deg;</td><td>${r.iou_3d}</td>
+          <td class="${isValid ? 'ok-tag' : 'warn-tag'}">${isValid ? 'OK' : 'Out of range'}</td>
+        `;
+        tbody.appendChild(tr);
+      });
     }
 
     initPage();
