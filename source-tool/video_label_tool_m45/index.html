@@ -3,8 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>M45 Studio — Video 3D Cuboid Labeling Test Tool (1s / 5s / ±2 · 20 Frames)</title>
+  <title>M45 Studio 3D — Live Demo (scene-0655 · 1s / 5s / ±2)</title>
+  <script>
+    if (new URLSearchParams(window.location.search).get('demo')) {
+      document.documentElement.classList.add('demo-autostart');
+    }
+  </script>
   <style>
+    html.demo-autostart #setup-screen { display: none !important; }
+    html.demo-autostart #workspace { display: flex !important; }
     :root {
       --bg-page: #f8fafc;
       --bg-surface: #ffffff;
@@ -1247,7 +1254,7 @@ const VIDEO_ASSIGN_MAP = {"Hùng": "V1", "Thiên": "V1", "Khiêm": "V1", "Đức
       const params = new URLSearchParams(window.location.search);
       const demoParam = params.get('demo');
       if (demoParam) {
-        setTimeout(() => startDemoMode(demoParam.toUpperCase() === 'V2' ? 'V2' : 'V1'), 120);
+        startDemoMode('V1');
       }
     });
 
