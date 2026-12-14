@@ -418,8 +418,8 @@
       <span class="pill indigo" id="pill-annotator">User</span>
       <span class="pill" id="pill-case">A1_01</span>
       <span class="pill emerald" id="pill-boxes">Cuboids: 0</span>
-      <span class="pill ruby" id="pill-timer">Active: 0.00s</span>
-      <span class="pill" id="pill-paused">Paused: 0.00s</span>
+      <span class="pill ruby" id="pill-timer" style="display:none;">Active: 0.00s</span>
+      <span class="pill" id="pill-paused" style="display:none;">Paused: 0.00s</span>
       <span class="pill" id="pill-ops">Ops: 0</span>
     </div>
   </header>
@@ -528,7 +528,6 @@
               <button class="sm-btn active-tog" id="btn-toggle-info" onclick="toggleM45Info()">Info</button>
               <button class="sm-btn" id="btn-toggle-dof" onclick="toggleDofDrawer()">7-DoF</button>
               <button class="sm-btn" onclick="undoEdit()">Undo (<kbd>Z</kbd>)</button>
-              <button class="sm-btn" onclick="manualPause()">Pause (<kbd>P</kbd>)</button>
             </div>
           </div>
           <div class="m45-info-bar open" id="m45-info-bar">Chọn 1 hộp để xem phân tích M45 (1s &rarr; 5s / &plusmn;2).</div>
@@ -1428,38 +1427,20 @@ const VIDEO_ASSIGN_MAP = {"Hùng": "V1", "Thiên": "V1", "Khiêm": "V1", "Đức
       const tick = () => {
         if (!timerRunning) return;
         const now = performance.now();
-        if (pauseBeganAt === null) {
-          if (now - lastActivityAt > IDLE_LIMIT_MS) {
-            enterPause('Tự động tạm dừng (Auto-Pause)', 'Không có thao tác chuột/phím quá 15 giây.');
-          } else {
-            document.getElementById('pill-timer').textContent = `Active: ${Math.max(0, (now - tStart - pausedMs)/1000).toFixed(2)}s`;
-          }
-        } else {
-          document.getElementById('pill-paused').textContent = `Paused: ${((pausedMs + (now - pauseBeganAt))/1000).toFixed(2)}s`;
-        }
+        document.getElementById('pill-timer').textContent = `Active: ${Math.max(0, (now - tStart - pausedMs)/1000).toFixed(2)}s`;
         rafTimer = requestAnimationFrame(tick);
       };
       rafTimer = requestAnimationFrame(tick);
     }
 
     function recordActivity() { lastActivityAt = performance.now(); }
-    function enterPause(title, reason) {
-      if (!timerRunning || pauseBeganAt !== null) return;
-      pauseBeganAt = performance.now();
-      document.getElementById('pause-title').textContent = title;
-      document.getElementById('pause-reason').textContent = reason;
-      document.getElementById('pause-overlay').classList.add('show');
-    }
-    function manualPause() { enterPause('Đã tạm dừng thủ công', 'Thời gian nghỉ sẽ được trừ khỏi active_seconds.'); }
+    function enterPause() { /* Disabled for live demo: no timing/auto-pause */ }
+    function manualPause() { /* Disabled for live demo */ }
     function resumeFromPause() {
-      if (pauseBeganAt !== null) {
-        pausedMs += (performance.now() - pauseBeganAt); pauseBeganAt = null;
-        document.getElementById('pill-paused').textContent = `Paused: ${(pausedMs/1000).toFixed(2)}s`;
-      }
+      pauseBeganAt = null;
       lastActivityAt = performance.now();
       document.getElementById('pause-overlay').classList.remove('show');
     }
-    window.addEventListener('blur', () => { if (timerRunning && pauseBeganAt === null) enterPause('Tự động tạm dừng (Mất focus)', 'Cửa sổ mất focus.'); });
 
     // =========================================================================
     // 5. MULTI-CUBOID MANAGEMENT
