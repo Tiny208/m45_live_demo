@@ -853,8 +853,8 @@
       const cam = curItem.caseData.cameras[ch];
       curItem.caseData.cam_channel = ch;
       curItem.caseData.cam_proj = cam.proj;
-      curItem.caseData.img_width = cam.width;
-      curItem.caseData.img_height = cam.height;
+      curItem.caseData.img_width = cam.width || curItem.caseData.img_width || 1600;
+      curItem.caseData.img_height = cam.height || curItem.caseData.img_height || 900;
       const sel = document.getElementById('sel-cam-2d');
       if (sel) sel.value = ch;
       const lbl = document.getElementById('cam-sub-lbl');
@@ -1387,7 +1387,7 @@ const VIDEO_ASSIGN_MAP = {"Hùng": "V1", "Thiên": "V1", "Khiêm": "V1", "Đức
         const initCh = (boxes.length && activeBoxIdx >= 0) ? pickBestCameraForBox(boxes[activeBoxIdx]) : 'CAM_FRONT';
         activeCamChannel = initCh;
         const initCam = c.cameras[initCh] || c.cameras.CAM_FRONT;
-        c.cam_channel = initCh; c.cam_proj = initCam.proj; c.img_width = initCam.width; c.img_height = initCam.height;
+        c.cam_channel = initCh; c.cam_proj = initCam.proj; c.img_width = initCam.width || c.img_width || 1600; c.img_height = initCam.height || c.img_height || 900;
         const sel2d = document.getElementById('sel-cam-2d');
         if (sel2d) sel2d.value = initCh;
         Object.entries(c.cameras).forEach(([ch, camInfo]) => {
