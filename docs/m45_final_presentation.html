@@ -1092,8 +1092,8 @@
       </section>
 
       <section class="slide" data-title="Vấn đề cốt lõi &amp; Tác động đến chi phí" data-pace="0:40"
-        data-script="Trong quy trình gán nhãn 3D LiDAR truyền thống, 4 nút thắt kỹ thuật đánh thẳng vào chi phí vận hành: không phân tầng gây lãng phí giờ Senior vào 35.3% ca dễ; 25.8% ca 0 điểm làm Junior mất giờ tìm mù; vật thể trên 30m thưa điểm gây lệch góc xoay và đội thêm 1.31 giây chi phí làm lại trên mỗi hộp; còn gộp khung không kiểm soát vận tốc lại gây nhòe hình phát sinh thêm vòng kiểm duyệt QA."
-        data-qa="Toàn bộ 4 dòng dẫn trực tiếp tới chi phí thực đo 4.20s / hộp đạt chuẩn (2.89s gán lần đầu + 1.31s rework) ở quy trình gốc.">
+        data-script="Trong quy trình gán nhãn 3D LiDAR truyền thống, 3 nút thắt kỹ thuật đánh thẳng vào chi phí vận hành: không phân tầng gây lãng phí giờ Senior vào 35.3% ca dễ; 25.8% ca 0 điểm làm Junior mất giờ tìm mù; vật thể trên 30m thưa điểm gây lệch góc xoay và đội thêm 1.31 giây chi phí làm lại trên mỗi hộp."
+        data-qa="Toàn bộ 3 dòng dẫn trực tiếp tới chi phí thực đo 4.20s / hộp đạt chuẩn (2.89s gán lần đầu + 1.31s rework) ở quy trình gốc.">
         <div class="slide-brand-bar">
           <div class="slide-brand-left">
             <svg width="26" height="26" viewBox="0 0 44 44" fill="none" aria-hidden="true">
@@ -1108,10 +1108,10 @@
           <span class="slide-brand-team">Đội 058 · Sông Dài</span>
         </div>
         <div class="slide-head" style="margin-bottom:12px;">
-          <h2>4 vấn đề cốt lõi của gán nhãn 3D LiDAR &amp; Tác động trực tiếp đến chi phí</h2>
+          <h2>3 vấn đề cốt lõi của gán nhãn 3D LiDAR &amp; Tác động trực tiếp đến chi phí</h2>
           <span class="head-meta">Vấn đề kỹ thuật &rarr; Hệ quả chi phí vận hành</span>
         </div>
-        <div class="ps-list" style="gap:11px;">
+        <div class="ps-list" style="gap:16px;">
           <div class="ps-row" style="grid-template-columns:1fr 38px 1.15fr;">
             <div class="ps-card prob" style="padding:12px 16px;justify-content:center;">
               <span class="ps-tag">Vấn đề 01 · Không phân tầng</span>
@@ -1145,18 +1145,6 @@
             <div class="ps-card" style="padding:12px 16px;border-left:5px solid #d97706;background:#fffbeb;border-color:#fde68a;justify-content:center;">
               <span class="ps-tag" style="color:#b45309;">Tác động chi phí</span>
               <p><strong>Đội chi phí Rework (+1.31 giây / hộp)</strong> do vẽ sai kích thước &amp; góc xoay (yaw), đẩy tổng thời gian lên <strong>4.20s / hộp đạt chuẩn</strong>.</p>
-            </div>
-          </div>
-
-          <div class="ps-row" style="grid-template-columns:1fr 38px 1.15fr;">
-            <div class="ps-card prob" style="padding:12px 16px;justify-content:center;">
-              <span class="ps-tag">Vấn đề 04 · Bóng mờ chuyển động</span>
-              <h3>Gộp khung không kiểm soát vận tốc làm xe chạy nhanh bị kéo đuôi</h3>
-            </div>
-            <div class="ps-arrow" style="color:#e11d48;" aria-hidden="true">&rarr;</div>
-            <div class="ps-card" style="padding:12px 16px;border-left:5px solid #d97706;background:#fffbeb;border-color:#fde68a;justify-content:center;">
-              <span class="ps-tag" style="color:#b45309;">Tác động chi phí</span>
-              <p><strong>Rủi ro đặt lệch hộp theo đuôi quá khứ</strong>, làm giảm độ chính xác nhãn 3D và phát sinh thêm vòng kiểm duyệt QA.</p>
             </div>
           </div>
         </div>
@@ -1500,8 +1488,7 @@
               </div>
               <div class="cover-actions" style="margin-top:0;">
                 <a class="cta-link primary" href="https://tiny208.github.io/m45_live_demo/" target="_blank" rel="noopener">Mở Cổng Live MVP</a>
-                <a class="cta-link secondary" href="https://tiny208.github.io/m45_live_demo/source-tool/video_label_tool_m45/index.html?demo=1" target="_blank" rel="noopener">Chạy thử Studio (V1)</a>
-                <a class="cta-link secondary" href="https://tiny208.github.io/m45_live_demo/source-tool/video_label_tool_m45/index.html?demo=V2" target="_blank" rel="noopener">Chạy thử Studio (V2)</a>
+                <a class="cta-link secondary" href="https://tiny208.github.io/m45_live_demo/source-tool/video_label_tool_m45/index.html?demo=1" target="_blank" rel="noopener">Chạy thử Studio (scene-0655)</a>
               </div>
             </div>
             <div class="demo-features">
