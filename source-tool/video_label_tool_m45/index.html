@@ -1860,15 +1860,19 @@ const VIDEO_ASSIGN_MAP = {"Hùng": "V1", "Thiên": "V1", "Khiêm": "V1", "Đức
         if (a2 && b2) { ctx.beginPath(); ctx.moveTo(a2[0],a2[1]); ctx.lineTo(b2[0],b2[1]); ctx.stroke(); }
       }
 
-      // M45 Studio Iso / BG filter + dim ground rings (z <= -1.45m) vs bright elevated points!
+      // M45 Studio Iso / BG filter + dim ground rings (z <= -1.45m outside boxes) vs bright elevated/object points!
       const actForIso = isoMode ? getActiveBox() : null;
       const isoCk = actForIso ? [{ cx: actForIso.cx, cy: actForIso.cy, cz: actForIso.cz, hl: actForIso.l/2+0.6, hw: actForIso.w/2+0.6, hh: actForIso.h/2+0.6, r2: (actForIso.l/2+0.6)**2 + (actForIso.w/2+0.6)**2, c: Math.cos(-actForIso.yaw), s: Math.sin(-actForIso.yaw) }] : null;
+      const objCk = boxes.filter(b => isBoxVisibleByFilter(b)).map(b => {
+        const hl = b.l/2 + 0.15, hw = b.w/2 + 0.15, hh = b.h/2 + 0.10;
+        return { cx: b.cx, cy: b.cy, cz: b.cz, hl, hw, hh, r2: hl*hl + hw*hw, c: Math.cos(-b.yaw), s: Math.sin(-b.yaw) };
+      });
       const elev3D = [];
       for (let i = 0; i < curPts.length; i++) {
         const p = curPts[i];
         if (isoCk && !isObjectPoint(p, isoCk)) continue;
         const pr = project(p[0], p[1], p[2]); if (!pr) continue;
-        if (p[2] > -1.45) {
+        if (p[2] > -1.45 || isObjectPoint(p, objCk)) {
           elev3D.push([pr[0], pr[1], p[2]]);
         } else if (showBgPts) {
           ctx.fillStyle = 'rgba(100,116,139,0.25)';
@@ -1887,7 +1891,7 @@ const VIDEO_ASSIGN_MAP = {"Hùng": "V1", "Thiên": "V1", "Khiêm": "V1", "Đức
         ctx.fillStyle = '#22d3ee';
         for (let i = 0; i < kfPts.length; i++) {
           const p = kfPts[i];
-          if (p[2] <= -1.45) continue;
+          if (p[2] <= -1.45 && !isObjectPoint(p, objCk)) continue;
           if (isoCk && !isObjectPoint(p, isoCk)) continue;
           const pr = project(p[0], p[1], p[2]); if (!pr) continue;
           ctx.fillRect(pr[0]-1.45, pr[1]-1.45, 2.9, 2.9);
@@ -1993,12 +1997,16 @@ const VIDEO_ASSIGN_MAP = {"Hùng": "V1", "Thiên": "V1", "Khiêm": "V1", "Đức
       }
       const actForIsoT = isoMode ? getActiveBox() : null;
       const isoCkT = actForIsoT ? [{ cx: actForIsoT.cx, cy: actForIsoT.cy, cz: actForIsoT.cz, hl: actForIsoT.l/2+0.6, hw: actForIsoT.w/2+0.6, hh: actForIsoT.h/2+0.6, r2: (actForIsoT.l/2+0.6)**2 + (actForIsoT.w/2+0.6)**2, c: Math.cos(-actForIsoT.yaw), s: Math.sin(-actForIsoT.yaw) }] : null;
+      const objCkT = boxes.filter(b => isBoxVisibleByFilter(b)).map(b => {
+        const hl = b.l/2 + 0.15, hw = b.w/2 + 0.15, hh = b.h/2 + 0.10;
+        return { cx: b.cx, cy: b.cy, cz: b.cz, hl, hw, hh, r2: hl*hl + hw*hw, c: Math.cos(-b.yaw), s: Math.sin(-b.yaw) };
+      });
       const elevTop = [];
       for (let i = 0; i < curPts.length; i++) {
         const p = curPts[i];
         if (isoCkT && !isObjectPoint(p, isoCkT)) continue;
         const [sx, sy] = topToScreen(cv, p[0], p[1]);
-        if (p[2] > -1.45) {
+        if (p[2] > -1.45 || isObjectPoint(p, objCkT)) {
           elevTop.push([sx, sy, p[2]]);
         } else if (showBgPts) {
           ctx.fillStyle = 'rgba(100,116,139,0.25)';
@@ -2016,7 +2024,7 @@ const VIDEO_ASSIGN_MAP = {"Hùng": "V1", "Thiên": "V1", "Khiêm": "V1", "Đức
         ctx.fillStyle = '#22d3ee';
         for (let i = 0; i < kfPts.length; i++) {
           const p = kfPts[i];
-          if (p[2] <= -1.45) continue;
+          if (p[2] <= -1.45 && !isObjectPoint(p, objCkT)) continue;
           if (isoCkT && !isObjectPoint(p, isoCkT)) continue;
           const [sx, sy] = topToScreen(cv, p[0], p[1]);
           ctx.fillRect(sx-1.35, sy-1.35, 2.7, 2.7);
