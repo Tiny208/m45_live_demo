@@ -973,8 +973,8 @@
     </div>
     <div class="m45-info-body" id="m45-info-bar">Chọn 1 hộp để xem chi tiết phân tầng M45.</div>
     <div class="info-bench" id="info-bench" style="display:none;">
-      <strong>Benchmark (10 scenes · n = 960 Red/Yel Static):</strong><br/>
-      Yaw mean 26.2&deg; &rarr; 6.8&deg; (-74.0%) &middot; 180&deg; flips 125 &rarr; 27 (-78.4%) &middot; Pos med 0.24 &rarr; 0.16m (-33.3%).
+      <strong>Benchmark (10 scenes &middot; n = 1,364 Red/Yel Static):</strong><br/>
+      Yaw mean 24.6&deg; &rarr; 7.8&deg; (-68.2%) &middot; 180&deg; flips 168 &rarr; 46 (-72.6%) &middot; Pos med 0.23 &rarr; 0.16m (-30.4%).
     </div>
   </div>
 
@@ -1435,6 +1435,55 @@
     }
 
     // ==================== AUTO-FIX (BETA) ENGINE ====================
+    let isAutoFixInternalUpdate = false;
+
+    function syncBoxConsensusDrift(b) {
+      if (studioMode !== 'autofix' || !b || !b.consensus) return;
+      const c = b.consensus;
+      const dyaw = Math.abs(wrapAngle(c.yaw - b.yaw)) * 180 / Math.PI;
+      const dyaw180 = Math.min(dyaw, 180 - dyaw);
+      const dpos = Math.hypot(c.cx - b.cx, c.cy - b.cy);
+      const dsize = Math.max(Math.abs(c.w - b.w), Math.abs(c.l - b.l));
+      const drifted = (dyaw >= 2.5 || dpos >= 0.12 || dsize >= 0.15);
+      if (drifted) {
+        const isFlip = dyaw >= 90.0;
+        b.autofix = {
+          ...c,
+          delta_yaw_deg: Number(dyaw.toFixed(1)),
+          delta_yaw180_deg: Number(dyaw180.toFixed(1)),
+          delta_pos_m: Number(dpos.toFixed(2)),
+          is_flip_180: isFlip,
+          reason: b.autofix_simulated
+            ? `Simulated drift (demo) · Δyaw ${dyaw.toFixed(1)}° · Δpos ${dpos.toFixed(2)}m → ${c.track_frames}-frame consensus`
+            : `Drifted from ${c.track_frames}-frame consensus (peak conf ${Number(c.peak_score).toFixed(2)} @ ${c.peak_dt_str}) · Δyaw ${dyaw.toFixed(1)}° · Δpos ${dpos.toFixed(2)}m`,
+        };
+        if (!b.autofix_simulated) b.autofix_manual_drift = true;
+        b.autofix_status = 'pending';
+      } else if (b.autofix_manual_drift || b.autofix_simulated) {
+        b.autofix = null;
+        b.autofix_status = null;
+        b.autofix_manual_drift = false;
+        b.autofix_simulated = false;
+      }
+    }
+
+    function simulateDriftOnActive() {
+      const b = boxes[activeBoxIdx];
+      if (!b || !b.consensus) return;
+      pushUndoSnapshot();
+      isAutoFixInternalUpdate = true;
+      // Visible, transparent perturbation for live stage walkthrough
+      b.cx = Number((b.cx + 0.55).toFixed(3));
+      b.cy = Number((b.cy - 0.35).toFixed(3));
+      b.yaw = wrapAngle(b.yaw + 22 * Math.PI / 180);
+      b.autofix_simulated = true;
+      b.autofix_manual_drift = false;
+      syncBoxConsensusDrift(b);
+      markInteraction();
+      isAutoFixInternalUpdate = false;
+      renderObjectList(); syncSlidersFromBox(); updateTopbarMeta(); updateAutoFixPanel(); renderAll();
+    }
+
     function getAutoFixProposalBox(b) {
       if (studioMode !== 'autofix' || !b || !b.autofix || b.autofix_status !== 'pending') return null;
       return {
@@ -1445,7 +1494,6 @@
     }
 
     function updateAutoFixPanel() {
-      const panel = document.getElementById('autofix-panel');
       const countsEl = document.getElementById('af-counts');
       const btnAll = document.getElementById('btn-af-all');
       const btnNext = document.getElementById('btn-af-next');
@@ -1463,6 +1511,7 @@
       const pending = fixable.filter(b => b.autofix_status === 'pending');
       const accepted = fixable.filter(b => b.autofix_status === 'accepted');
       const handled = fixable.length - pending.length;
+      const anySimOrDrift = boxes.some(b => b.autofix_simulated || b.autofix_manual_drift);
 
       if (optFix) {
         optFix.style.display = '';
@@ -1476,15 +1525,17 @@
         btnAll.textContent = pending.length ? `Fix All (${pending.length})` : 'All Fixed';
       }
       if (btnNext) btnNext.disabled = pending.length === 0 && sessionQueue.length <= 1;
-      if (btnReset) btnReset.style.display = handled > 0 ? 'inline-flex' : 'none';
+      if (btnReset) btnReset.style.display = (handled > 0 || anySimOrDrift || isPrelabelsModified()) ? 'inline-flex' : 'none';
 
       const b = getActiveBox();
       if (hudLeg) hudLeg.style.display = getAutoFixProposalBox(b) ? 'inline-flex' : 'none';
       if (!propEl) return;
 
-      if (!b || (!b.autofix && !b.autofix_skip)) {
-        propEl.className = 'af-proposal';
-        propEl.innerHTML = '';
+      if (!b) {
+        propEl.className = 'af-proposal show rejected';
+        propEl.innerHTML =
+          `<div class="af-prop-top"><span class="af-prop-title" style="color:var(--text-3);">No box selected</span></div>` +
+          `<div class="af-prop-meta">Click a box in Queue or press <strong>Next Fix</strong>.</div>`;
         return;
       }
       if (b.autofix_skip) {
@@ -1494,16 +1545,39 @@
           `<div class="af-prop-meta">${b.autofix_skip}</div>`;
         return;
       }
+      if (!b.autofix && b.consensus) {
+        propEl.className = 'af-proposal show accepted';
+        propEl.innerHTML =
+          `<div class="af-prop-top"><span class="af-prop-title" style="color:var(--green-ink);">&#10003; Aligned</span>` +
+          `<button type="button" class="sm-btn" onclick="simulateDriftOnActive()" title="Cố tình làm lệch (+22°, +0.55m) để minh họa Auto-Fix">Simulate Drift</button></div>` +
+          `<div class="af-prop-meta">Matches ${b.consensus.track_frames}-frame track. Drag box or click Simulate to test Auto-Fix.</div>`;
+        return;
+      }
+      if (!b.autofix) {
+        propEl.className = 'af-proposal show rejected';
+        propEl.innerHTML =
+          `<div class="af-prop-top"><span class="af-prop-title" style="color:var(--text-2);">Manual Edit</span><span class="tag">Untracked</span></div>` +
+          `<div class="af-prop-meta">Non-vehicle or single-frame box. Press <kbd>Z</kbd> to undo edits.</div>`;
+        return;
+      }
+
       const af = b.autofix;
-      const badge = af.is_flip_180
-        ? `<span class="tag tag-flip">180&deg; Flip</span>`
-        : `<span class="tag tag-fix">&Delta;${af.delta_yaw_deg}&deg; &middot; ${af.delta_pos_m}m</span>`;
-      const metaLine = `Conf ${Number(b.ai_score).toFixed(2)} &rarr; ${Number(af.peak_score).toFixed(2)} (${af.peak_dt_str} &middot; ${af.track_frames}f)`;
+      const skew = (af.delta_yaw180_deg != null) ? af.delta_yaw180_deg : Math.min(af.delta_yaw_deg, 180 - af.delta_yaw_deg);
+      let badge = `<span class="tag tag-fix">&Delta;${af.delta_yaw_deg}&deg; &middot; ${af.delta_pos_m}m</span>`;
+      if (b.autofix_simulated) badge = `<span class="tag tag-mov">Simulated</span>`;
+      else if (b.autofix_manual_drift) badge = `<span class="tag tag-mov">Drifted &Delta;${af.delta_yaw_deg}&deg;</span>`;
+      else if (af.is_flip_180 && skew >= 8.0) badge = `<span class="tag tag-flip">${skew.toFixed(0)}&deg; + Flip</span>`;
+      else if (af.is_flip_180) badge = `<span class="tag tag-flip">180&deg; Flip</span>`;
+
+      const titleTxt = b.autofix_simulated ? 'Simulated Input' : (b.autofix_manual_drift ? 'Re-Align Proposal' : 'Temporal Proposal');
+      const metaLine = b.autofix_simulated
+        ? `Demo drift (&Delta;${af.delta_yaw_deg}&deg;, ${af.delta_pos_m}m) &rarr; ${af.track_frames}f consensus`
+        : `Conf ${Number(b.ai_score).toFixed(2)} &rarr; ${Number(af.peak_score).toFixed(2)} (${af.peak_dt_str} &middot; ${af.track_frames}f)`;
 
       if (b.autofix_status === 'pending') {
         propEl.className = 'af-proposal show';
         propEl.innerHTML =
-          `<div class="af-prop-top"><span class="af-prop-title">Temporal Proposal</span>${badge}</div>` +
+          `<div class="af-prop-top"><span class="af-prop-title">${titleTxt}</span>${badge}</div>` +
           `<div class="af-prop-meta">${metaLine}</div>` +
           `<div class="af-prop-actions">` +
           `<button type="button" class="success" onclick="acceptAutoFix()">Accept (<kbd style="background:rgba(255,255,255,0.2);color:#fff;border-color:rgba(255,255,255,0.3);">Enter</kbd>)</button>` +
@@ -1513,14 +1587,16 @@
         propEl.className = 'af-proposal show accepted';
         propEl.innerHTML =
           `<div class="af-prop-top"><span class="af-prop-title" style="color:var(--green-ink);">&#10003; Accepted</span>` +
-          `<button type="button" class="sm-btn" onclick="revertAutoFix()">Revert</button></div>` +
+          `<div style="display:flex;gap:4px;">` +
+          (b.consensus ? `<button type="button" class="sm-btn" onclick="simulateDriftOnActive()">Simulate</button>` : '') +
+          `<button type="button" class="sm-btn" onclick="revertAutoFix()">Revert</button></div></div>` +
           `<div class="af-prop-meta">${metaLine}</div>`;
       } else {
         propEl.className = 'af-proposal show rejected';
         propEl.innerHTML =
           `<div class="af-prop-top"><span class="af-prop-title" style="color:var(--text-3);">Rejected</span>` +
           `<button type="button" class="sm-btn" onclick="revertAutoFix()">Restore</button></div>` +
-          `<div class="af-prop-meta">Kept raw CenterPoint box (${b.ai_score})</div>`;
+          `<div class="af-prop-meta">Kept raw box (${Number(b.ai_score).toFixed(2)})</div>`;
       }
     }
 
@@ -1529,6 +1605,7 @@
       if (!b || !b.autofix || b.autofix_status === 'accepted') return;
       if (autofixAnimRaf) { cancelAnimationFrame(autofixAnimRaf); autofixAnimRaf = null; }
       pushUndoSnapshot();
+      isAutoFixInternalUpdate = true;
       if (!b.autofix_orig) {
         b.autofix_orig = { cx: b.cx, cy: b.cy, cz: b.cz, w: b.w, l: b.l, h: b.h, yaw: b.yaw };
       }
@@ -1536,7 +1613,10 @@
       const target = b.autofix;
       const dYaw = wrapAngle(target.yaw - start.yaw);
       b.autofix_status = 'accepted';
+      b.autofix_simulated = false;
+      b.autofix_manual_drift = false;
       markInteraction();
+      isAutoFixInternalUpdate = false;
 
       const finish = () => {
         b.cx = target.cx; b.cy = target.cy; b.cz = target.cz;
@@ -1566,8 +1646,10 @@
       const b = boxes[idx];
       if (!b || !b.autofix) return;
       pushUndoSnapshot();
+      isAutoFixInternalUpdate = true;
       b.autofix_status = 'rejected';
       markInteraction();
+      isAutoFixInternalUpdate = false;
       renderObjectList(); updateAutoFixPanel(); renderAll();
     }
 
@@ -1575,11 +1657,13 @@
       const b = boxes[idx];
       if (!b || !b.autofix) return;
       pushUndoSnapshot();
+      isAutoFixInternalUpdate = true;
       if (b.autofix_orig) {
         Object.assign(b, b.autofix_orig);
       }
       b.autofix_status = 'pending';
       markInteraction();
+      isAutoFixInternalUpdate = false;
       renderObjectList(); syncSlidersFromBox(); updateAutoFixPanel(); renderAll();
     }
 
@@ -1587,6 +1671,7 @@
       const pending = boxes.filter(b => b.autofix && b.autofix_status === 'pending');
       if (!pending.length) return;
       pushUndoSnapshot();
+      isAutoFixInternalUpdate = true;
       pending.forEach(b => {
         if (!b.autofix_orig) {
           b.autofix_orig = { cx: b.cx, cy: b.cy, cz: b.cz, w: b.w, l: b.l, h: b.h, yaw: b.yaw };
@@ -1594,20 +1679,21 @@
         b.cx = b.autofix.cx; b.cy = b.autofix.cy; b.cz = b.autofix.cz;
         b.w = b.autofix.w; b.l = b.autofix.l; b.h = b.autofix.h; b.yaw = b.autofix.yaw;
         b.autofix_status = 'accepted';
+        b.autofix_simulated = false;
+        b.autofix_manual_drift = false;
       });
       markInteraction();
+      isAutoFixInternalUpdate = false;
       renderObjectList(); syncSlidersFromBox(); updateAutoFixPanel(); renderAll();
     }
 
     function resetAllAutoFix() {
-      const handled = boxes.filter(b => b.autofix && b.autofix_status !== 'pending');
-      if (!handled.length) return;
       pushUndoSnapshot();
-      handled.forEach(b => {
-        if (b.autofix_orig) Object.assign(b, b.autofix_orig);
-        b.autofix_status = 'pending';
-      });
+      isAutoFixInternalUpdate = true;
+      boxes = initialPrelabels.map(cloneBox);
+      if (activeBoxIdx >= boxes.length) activeBoxIdx = boxes.length ? 0 : -1;
       markInteraction();
+      isAutoFixInternalUpdate = false;
       renderObjectList(); syncSlidersFromBox(); updateAutoFixPanel(); renderAll();
     }
 
@@ -1650,7 +1736,7 @@
       if (selF) selF.value = 'all';
       savedBoxesByIdx = {};
       if (sessionQueue.length) {
-        const idx = (targetIdx !== null) ? targetIdx : (clean === 'autofix' && currentIdx === 0 ? 4 : currentIdx);
+        const idx = (targetIdx !== null) ? targetIdx : (clean === 'autofix' ? 7 : 0); // V1_08 (#1 real 32.8° skew)
         loadCaseAt(Math.max(0, Math.min(sessionQueue.length - 1, idx)));
       }
     }
@@ -2088,7 +2174,7 @@ const VIDEO_ASSIGN_MAP = {"Hùng": "V1", "Thiên": "V1", "Khiêm": "V1", "Đức
       showWorkspaceChrome();
       document.getElementById('pill-annotator').textContent = 'Demo (scene-0655)';
       updateProgressBar();
-      const startFrame = (initMode === 'autofix') ? 4 : 0; // V1_05 has Red 4->35p with 179.9->1.5 deg flip
+      const startFrame = (initMode === 'autofix') ? 7 : 0; // V1_08 has real 32.8° skewed CenterPoint car at 22.3m
       requestAnimationFrame(() => { syncCanvasSizes(); loadCaseAt(Math.min(startFrame, sessionQueue.length - 1)); });
     }
 
@@ -2322,7 +2408,15 @@ const VIDEO_ASSIGN_MAP = {"Hùng": "V1", "Thiên": "V1", "Khiêm": "V1", "Đức
       recordActivity();
       if (tFirstEdit === null && timerRunning) tFirstEdit = performance.now();
       interactionCount++;
-      document.getElementById('pill-ops').textContent = `Ops: ${interactionCount}`;
+      const po = document.getElementById('pill-ops');
+      if (po) po.textContent = `Ops: ${interactionCount}`;
+      if (!isAutoFixInternalUpdate && studioMode === 'autofix') {
+        const ab = getActiveBox();
+        if (ab && ab.consensus) {
+          syncBoxConsensusDrift(ab);
+          updateAutoFixPanel();
+        }
+      }
       updateConfirmButton();
       persistSessionState(false);
     }
@@ -2393,8 +2487,12 @@ const VIDEO_ASSIGN_MAP = {"Hùng": "V1", "Thiên": "V1", "Khiêm": "V1", "Đức
         const prettyLbl = String(b.label || 'car').replace(/_/g, ' ');
         let badgeHtml = '';
         if (studioMode === 'autofix' && b.autofix) {
+          const sk = (b.autofix.delta_yaw180_deg != null) ? b.autofix.delta_yaw180_deg : Math.min(b.autofix.delta_yaw_deg, 180 - b.autofix.delta_yaw_deg);
           if (b.autofix_status === 'accepted') badgeHtml = '<span class="tag tag-ok">&#10003;</span>';
           else if (b.autofix_status === 'rejected') badgeHtml = '<span class="tag tag-rej">Skip</span>';
+          else if (b.autofix_simulated) badgeHtml = '<span class="tag tag-mov">Sim</span>';
+          else if (b.autofix_manual_drift) badgeHtml = '<span class="tag tag-mov">Drift</span>';
+          else if (b.autofix.is_flip_180 && sk >= 8.0) badgeHtml = `<span class="tag tag-flip">${sk.toFixed(0)}&deg;</span>`;
           else if (b.autofix.is_flip_180) badgeHtml = '<span class="tag tag-flip">180&deg;</span>';
           else badgeHtml = `<span class="tag tag-fix">Fix</span>`;
         } else if (b.motion_state === 'Moving') {
@@ -3405,6 +3503,7 @@ const VIDEO_ASSIGN_MAP = {"Hùng": "V1", "Thiên": "V1", "Khiêm": "V1", "Đức
         } else if (drag3D && drag3D.moved) {
           cancelPendingPlacingZoom();
         }
+        if (drag3D && drag3D.kind === 'handle' && studioMode === 'autofix') { renderObjectList(); renderAll(); }
         drag3D = null;
       });
       cv3.addEventListener('wheel', e => {
@@ -3477,6 +3576,7 @@ const VIDEO_ASSIGN_MAP = {"Hùng": "V1", "Thiên": "V1", "Khiêm": "V1", "Đức
       });
       cvT.addEventListener('pointerup', () => {
         if (dragTop && dragTop.mode === 'pan' && !dragTop.moved && !placingMode) deselectBox();
+        else if (dragTop && dragTop.mode !== 'pan' && studioMode === 'autofix') { renderObjectList(); renderAll(); }
         dragTop = null;
       });
 
@@ -3536,7 +3636,7 @@ const VIDEO_ASSIGN_MAP = {"Hùng": "V1", "Thiên": "V1", "Khiêm": "V1", "Đức
         }
         markInteraction(); syncSlidersFromBox(); renderAll();
       });
-      cvS.addEventListener('pointerup', () => { dragSide = null; });
+      cvS.addEventListener('pointerup', () => { if (dragSide && dragSide.mode !== 'pan' && studioMode === 'autofix') renderObjectList(); dragSide = null; });
 
       // FRONT (#3 pan outside box, #6 single-edge wid+/wid-/top/bot, #7 diagonal 4-edge corner)
       const cvF = document.getElementById('canvas-front');
@@ -3593,7 +3693,7 @@ const VIDEO_ASSIGN_MAP = {"Hùng": "V1", "Thiên": "V1", "Khiêm": "V1", "Đức
         }
         markInteraction(); syncSlidersFromBox(); renderAll();
       });
-      cvF.addEventListener('pointerup', () => { dragFront = null; });
+      cvF.addEventListener('pointerup', () => { if (dragFront && dragFront.mode !== 'pan' && studioMode === 'autofix') renderObjectList(); dragFront = null; });
 
       // CAMERA 2D: Wheel zoom around cursor + Drag pan + Dbl-click reset (3D cuboids stay locked!)
       const cvC = document.getElementById('canvas-cam');
