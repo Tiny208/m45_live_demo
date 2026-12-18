@@ -3,266 +3,527 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Fast 3D Label — Xác định độ khó của vật thể và hỗ trợ label vật ít điểm trên 3D | Đội 058</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
+  <title>Fast 3D Label — Live MVP Demo · Đội 058</title>
   <style>
     :root {
-      --bg: #f8fafc;
-      --card: #ffffff;
-      --border: #e2e8f0;
-      --navy: #0f172a;
-      --body: #334155;
-      --muted: #475569;
-      --ruby: #e11d48;
-      --ruby-dark: #be123c;
-      --teal: #0d9488;
-      --indigo: #4f46e5;
-      --green: #16a34a;
-      --amber: #d97706;
+      --bg-canvas: #f4f5f7;
+      --bg-panel: #ffffff;
+      --bg-elev: #f8f9fb;
+      --bg-hover: #eef1f5;
+      --border: #e2e5ea;
+      --border-strong: #cbd2dc;
+      --text-1: #111827;
+      --text-2: #4b5563;
+      --text-3: #6b7280;
+      --accent: #1d4ed8;
+      --accent-hover: #1e40af;
+      --accent-bg: #eff6ff;
+      --accent-border: #bfdbfe;
+      --green: #059669;
+      --green-hover: #047857;
+      --green-bg: #ecfdf5;
+      --green-border: #a7f3d0;
+      --red: #dc2626;
+      --red-bg: #fef2f2;
+      --red-border: #fecaca;
+      --yellow: #d97706;
+      --yellow-bg: #fffbeb;
+      --yellow-border: #fde68a;
+      --sans: "IBM Plex Sans", "Inter", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      --mono: "IBM Plex Mono", "JetBrains Mono", "Cascadia Code", ui-monospace, SFMono-Regular, Consolas, monospace;
     }
+
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    ::selection { background: var(--accent-bg); color: var(--accent); }
+
     body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-      background: var(--bg);
-      color: var(--body);
-      line-height: 1.55;
+      font-family: var(--sans);
+      background: var(--bg-canvas);
+      color: var(--text-1);
+      line-height: 1.5;
+      min-height: 100vh;
     }
-    .container {
-      max-width: 1120px;
-      margin: 0 auto;
-      padding: 36px 24px 56px;
-    }
-    .tag {
-      font-family: 'Plus Jakarta Sans', sans-serif;
-      font-size: 11.5px;
-      font-weight: 800;
-      color: var(--ruby);
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      margin-bottom: 8px;
-    }
-    h1 {
-      font-family: 'Plus Jakarta Sans', sans-serif;
-      font-size: 34px;
-      font-weight: 800;
-      color: var(--navy);
-      line-height: 1.18;
-      letter-spacing: -0.02em;
-    }
-    .title-bar {
-      width: 72px;
-      height: 4px;
-      background: var(--ruby);
-      border-radius: 2px;
-      margin: 12px 0 16px;
-    }
-    .lead {
-      font-size: 15.5px;
-      color: var(--muted);
-      max-width: 820px;
-      margin-bottom: 24px;
-    }
-    .hero-grid {
-      display: grid;
-      grid-template-columns: 1.15fr 0.85fr;
-      gap: 20px;
+
+    /* Slim Top Navigation */
+    .topbar {
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      height: 52px;
+      padding: 0 24px;
+      display: flex;
       align-items: center;
-      margin-bottom: 28px;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 20;
     }
-    .thumb {
-      width: 100%;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+    .topbar-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+    }
+    .topbar-brand img {
+      height: 34px;
+      width: auto;
       display: block;
     }
+    .topbar-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--text-2);
+    }
+    .meta-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-2);
+    }
+    .meta-pill .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--green);
+    }
+    .topbar-link {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-2);
+      text-decoration: none;
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg-panel);
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .topbar-link:hover {
+      background: var(--bg-hover);
+      color: var(--text-1);
+    }
+
+    .container {
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 28px 24px 48px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Hero */
+    .hero {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 24px 28px;
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 24px;
+      align-items: center;
+    }
+    .hero h1 {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+      color: var(--text-1);
+      margin-bottom: 10px;
+    }
+    .hero p {
+      font-size: 14px;
+      color: var(--text-2);
+      margin-bottom: 18px;
+      max-width: 540px;
+    }
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .hero-thumb {
+      width: 100%;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      display: block;
+      background: #0c1017;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-panel);
+      color: var(--text-1);
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+      cursor: pointer;
+    }
+    .btn:hover { background: var(--bg-hover); }
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+    .btn-green {
+      background: var(--green);
+      border-color: var(--green);
+      color: #ffffff;
+    }
+    .btn-green:hover {
+      background: var(--green-hover);
+      border-color: var(--green-hover);
+    }
+    .btn-full { width: 100%; }
+
+    /* KPI Strip */
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
       gap: 12px;
-      margin-bottom: 28px;
     }
     .kpi {
-      background: var(--card);
+      background: var(--bg-panel);
       border: 1px solid var(--border);
-      border-left: 5px solid var(--ruby);
       border-radius: 8px;
       padding: 14px 16px;
     }
-    .kpi.teal { border-left-color: var(--teal); }
-    .kpi.indigo { border-left-color: var(--indigo); }
-    .kpi.green { border-left-color: var(--green); }
-    .kpi-label {
-      font-size: 11px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--muted);
+    .kpi-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-2);
+      margin-bottom: 6px;
+    }
+    .kpi-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
     }
     .kpi-val {
-      font-family: 'JetBrains Mono', monospace;
+      font-family: var(--mono);
       font-size: 24px;
       font-weight: 700;
-      color: var(--navy);
-      margin: 3px 0;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-1);
+      line-height: 1.15;
     }
-    .kpi-sub { font-size: 12px; color: var(--muted); }
+    .kpi-sub {
+      font-size: 11.5px;
+      color: var(--text-3);
+      margin-top: 4px;
+      font-variant-numeric: tabular-nums;
+    }
 
-    .section-title {
-      font-family: 'Plus Jakarta Sans', sans-serif;
-      font-size: 19px;
-      font-weight: 800;
-      color: var(--navy);
-      margin-bottom: 14px;
+    /* Section */
+    .section-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 10px;
     }
+    .section-head h2 {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-1);
+    }
+    .section-head span {
+      font-size: 12px;
+      color: var(--text-3);
+    }
+
+    /* Launch Cards */
     .cards {
       display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 16px;
-      margin-bottom: 28px;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
     }
     .card {
-      background: var(--card);
+      background: var(--bg-panel);
       border: 1px solid var(--border);
-      border-left: 5px solid var(--ruby);
-      border-radius: 10px;
-      padding: 18px 20px;
+      border-radius: 8px;
+      padding: 18px;
       display: flex;
       flex-direction: column;
       gap: 10px;
     }
-    .card.teal { border-left-color: var(--teal); }
-    .card.indigo { border-left-color: var(--indigo); }
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
     .card h3 {
-      font-family: 'Plus Jakarta Sans', sans-serif;
-      font-size: 16px;
-      font-weight: 800;
-      color: var(--navy);
-    }
-    .card p { font-size: 13.5px; color: var(--body); flex: 1; }
-    .btn {
-      display: inline-block;
-      text-align: center;
-      text-decoration: none;
+      font-size: 14.5px;
       font-weight: 700;
-      font-size: 13.5px;
-      padding: 10px 16px;
-      border-radius: 8px;
-      background: var(--ruby);
-      color: #ffffff;
-      transition: background 0.15s ease;
+      color: var(--text-1);
     }
-    .btn:hover { background: var(--ruby-dark); }
-    .btn.teal { background: var(--teal); }
-    .btn.teal:hover { background: #0f766e; }
-    .btn.indigo { background: var(--indigo); }
-    .btn.indigo:hover { background: #4338ca; }
-
-    .guide-box {
-      background: var(--card);
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 5px;
+      font-size: 10.5px;
+      font-weight: 700;
+      font-family: var(--mono);
       border: 1px solid var(--border);
-      border-left: 5px solid var(--amber);
-      border-radius: 10px;
-      padding: 18px 22px;
-      margin-bottom: 24px;
+      background: var(--bg-elev);
+      color: var(--text-2);
+      white-space: nowrap;
     }
-    .guide-box ul { padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; }
-    code {
-      font-family: 'JetBrains Mono', monospace;
-      background: #e2e8f0;
-      color: var(--navy);
-      padding: 1px 6px;
+    .badge-blue { background: var(--accent-bg); border-color: var(--accent-border); color: var(--accent); }
+    .badge-green { background: var(--green-bg); border-color: var(--green-border); color: #047857; }
+    .card p {
+      font-size: 13px;
+      color: var(--text-2);
+      flex: 1;
+    }
+    .card-stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding-top: 6px;
+      border-top: 1px solid var(--border);
+    }
+    .stat-chip {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--text-2);
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
       border-radius: 4px;
-      font-size: 0.9em;
-      font-weight: 600;
+      padding: 1px 6px;
+      font-variant-numeric: tabular-nums;
     }
+
+    /* Quick Guide */
+    .guide {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px 20px;
+    }
+    .guide-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-top: 10px;
+    }
+    .guide-item {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px 12px;
+      font-size: 12px;
+      color: var(--text-2);
+    }
+    .guide-item strong {
+      display: block;
+      color: var(--text-1);
+      font-size: 12.5px;
+      margin-bottom: 3px;
+    }
+    kbd {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-strong);
+      border-radius: 4px;
+      padding: 0 4px;
+      color: var(--text-1);
+    }
+    code {
+      font-family: var(--mono);
+      font-size: 0.92em;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0 4px;
+      color: var(--text-1);
+    }
+
     footer {
       border-top: 1px solid var(--border);
-      padding-top: 16px;
-      font-size: 12.5px;
-      color: var(--muted);
+      padding-top: 14px;
+      font-size: 12px;
+      color: var(--text-3);
       display: flex;
       justify-content: space-between;
       flex-wrap: wrap;
-      gap: 10px;
+      gap: 8px;
     }
-    @media (max-width: 860px) {
-      .hero-grid, .cards { grid-template-columns: 1fr; }
-      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    footer a { color: var(--text-2); text-decoration: none; font-weight: 600; }
+    footer a:hover { color: var(--accent); }
+
+    @media (max-width: 900px) {
+      .hero, .cards { grid-template-columns: 1fr; }
+      .kpi-grid, .guide-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 540px) {
+      .kpi-grid, .guide-grid { grid-template-columns: 1fr; }
+      .topbar { padding: 0 14px; }
+      .meta-pill { display: none; }
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <div class="hero-grid">
-      <div>
-        <div class="tag">LIVE MVP DEMO · ĐỘI 058 — SÔNG DÀI · AI20K</div>
-        <h1>Fast 3D Label</h1>
-        <p style="font-size:16px;font-weight:700;color:#0f172a;margin:-8px 0 12px;">Xác định độ khó của vật thể và hỗ trợ label vật ít điểm trên 3D</p>
-        <div class="title-bar"></div>
-        <p class="lead">
-          Trải nghiệm trực tiếp hệ thống <strong>M45 Studio 3D 360°</strong> trên dữ liệu thật <code>nuScenes v1.0-mini</code> ngay trên trình duyệt — không cần cài đặt, không cần đăng nhập.
-        </p>
-      </div>
-      <div>
-        <img class="thumb" src="docs/assets/m45_thumbnail.png" alt="M45 Thumbnail" />
-      </div>
+  <header class="topbar">
+    <a class="topbar-brand" href="./index.html" aria-label="Fast 3D Label">
+      <img src="docs/assets/fast3dlabel_logo.svg" alt="Fast 3D Label" />
+    </a>
+    <div class="topbar-meta">
+      <span class="meta-pill"><span class="dot"></span>nuScenes v1.0-mini · Offline Ready</span>
+      <a class="topbar-link" href="docs/m45_final_presentation.html">Slides (10)</a>
+      <a class="topbar-link" href="https://github.com/AI20K-Build-Phase-Cohort-5/A-058" target="_blank" rel="noopener">GitHub</a>
     </div>
+  </header>
 
-    <div class="kpi-grid">
+  <main class="container">
+    <section class="hero">
+      <div>
+        <h1>Xác định độ khó LiDAR 3D &amp; hỗ trợ gán nhãn vật ít điểm</h1>
+        <p>
+          Trải nghiệm trực tiếp <strong>M45 Studio 3D</strong> trên chuỗi 10 khung hình 360° 6-camera (<code>scene-0655</code>) — phân tầng rủi ro <strong>Zero-Leakage</strong>, gộp đa khung <code>1s → 5s</code> và thử nghiệm <strong>Auto-Fix (Beta)</strong> bằng đồng thuận chuỗi thời gian.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="source-tool/video_label_tool_m45/index.html?demo=1">Mở Studio · 5-Sweep &rarr;</a>
+          <a class="btn btn-green" href="source-tool/video_label_tool_m45/index.html?demo=1&autofix=1">Thử Auto-Fix (Beta) &rarr;</a>
+          <a class="btn" href="docs/m45_final_presentation.html">Xem Slide (10 trang)</a>
+        </div>
+      </div>
+      <div>
+        <img class="hero-thumb" src="docs/assets/m45_thumbnail.png" alt="Fast 3D Label Preview" />
+      </div>
+    </section>
+
+    <section class="kpi-grid" aria-label="Key Metrics">
       <div class="kpi">
-        <div class="kpi-label">Pilot_Red Precision (Blind Test)</div>
+        <div class="kpi-head"><span>Pilot Red Precision</span><span class="kpi-dot" style="background:var(--red);"></span></div>
         <div class="kpi-val">100.0%</div>
         <div class="kpi-sub">30/30 vs Baseline 66.67%</div>
       </div>
-      <div class="kpi indigo">
-        <div class="kpi-label">AI Risk ROC-AUC (CenterPoint)</div>
+      <div class="kpi">
+        <div class="kpi-head"><span>AI Risk ROC-AUC</span><span class="kpi-dot" style="background:var(--accent);"></span></div>
         <div class="kpi-val">0.8258</div>
         <div class="kpi-sub">+0.0937 AUC vs Baseline</div>
       </div>
-      <div class="kpi teal">
-        <div class="kpi-label">5-Sweep Red Rescue</div>
+      <div class="kpi">
+        <div class="kpi-head"><span>5-Sweep Red Rescue</span><span class="kpi-dot" style="background:var(--yellow);"></span></div>
         <div class="kpi-val">59.41%</div>
-        <div class="kpi-sub">Motion Smear chỉ 1.01%</div>
+        <div class="kpi-sub">Motion smear 1.01%</div>
       </div>
-      <div class="kpi green">
-        <div class="kpi-label">Giảm tổng giờ công thực</div>
+      <div class="kpi">
+        <div class="kpi-head"><span>Giảm giờ công thực</span><span class="kpi-dot" style="background:var(--green);"></span></div>
         <div class="kpi-val">-32.6%</div>
-        <div class="kpi-sub">4.20s → 2.83s / hộp đạt chuẩn</div>
+        <div class="kpi-sub">4.20s &rarr; 2.83s / hộp đạt chuẩn</div>
       </div>
-    </div>
+    </section>
 
-    <h2 class="section-title">Trải nghiệm trực tiếp (1-Click Live Demo cho Ban Giám Khảo)</h2>
-    <div class="cards">
-      <div class="card">
-        <h3>1. M45 Studio 3D — Demo Trực Tiếp (scene-0655)</h3>
-        <p>Chuỗi 10 frame 360° 6-camera (<code>scene-0655</code>) chọn lọc ca cứu điểm rõ nét nhất (Đỏ <code>3 → 63 điểm</code> và loạt xe Vàng → Xanh). Tích hợp chuyển nhanh <code>1s ↔ 5s ↔ ±2</code>, tắt nền <code>BG</code> và lọc đồng bộ 3D/2D/Queue.</p>
-        <a class="btn" href="source-tool/video_label_tool_m45/index.html?demo=1">Mở M45 Studio 3D (scene-0655) →</a>
+    <section>
+      <div class="section-head">
+        <h2>Chế độ trải nghiệm</h2>
+        <span>Chạy 100% cục bộ trên trình duyệt · Không cần cài đặt</span>
       </div>
-      <div class="card indigo">
-        <h3>2. Slide Thuyết Trình 10 Trang</h3>
-        <p>Bộ slide tổng kết đầy đủ bài toán, chi phí thời gian hiệu dụng (<code>-32.6%</code>), giải pháp M45, thực nghiệm người thật &amp; lộ trình V2 (hỗ trợ xuất PDF).</p>
-        <a class="btn indigo" href="docs/m45_final_presentation.html">Xem Slide Deck (10 trang) →</a>
-      </div>
-    </div>
+      <div class="cards">
+        <article class="card">
+          <div class="card-top">
+            <h3>5-Sweep Rescue</h3>
+            <span class="badge badge-blue">v2 Core</span>
+          </div>
+          <p>
+            Chuỗi 10 frame <code>scene-0655</code> chọn lọc ca cứu điểm rõ nét (Đỏ <code>3 → 63 pts</code>). Khóa màu cảnh báo theo <code>1s</code>, chuyển tức thì <code>1s ↔ 5s</code>, lọc đồng bộ 3D/2D/Queue và tô màu <code>Δt</code>.
+          </p>
+          <div class="card-stats">
+            <span class="stat-chip">10 frames</span>
+            <span class="stat-chip">6 cameras</span>
+            <span class="stat-chip">1s / 5s</span>
+          </div>
+          <a class="btn btn-primary btn-full" href="source-tool/video_label_tool_m45/index.html?demo=1">Mở 5-Sweep Rescue &rarr;</a>
+        </article>
 
-    <div class="guide-box">
-      <h3 style="font-family:'Plus Jakarta Sans',sans-serif; font-size:15px; color:var(--navy); margin-bottom:8px;">Hướng dẫn thao tác nhanh trong M45 Studio 3D (30 giây)</h3>
-      <ul>
-        <li><strong>Nhấn phím <code>Space</code></strong> (hoặc bấm nút <code>1s / 5s / ±2</code>): So sánh trực tiếp mây điểm LiDAR 1-sweep thưa điểm với 5-sweep / ±2 được cứu điểm — màu cảnh báo Đỏ/Vàng/Xanh vẫn khóa chuẩn theo <code>1s</code>.</li>
-        <li><strong>Bấm bộ lọc <code>Chỉ Đỏ</code> / <code>Chỉ Vàng</code> / <code>⚡ Đang chạy (&gt; 0.5 m/s)</code>:</strong> Lọc đồng bộ các ca khó hoặc xe di chuyển nhanh trên cả khung 3D, Top-View, Camera 2D và danh sách hàng đợi.</li>
-        <li><strong>Nhấn nút <code>Δt</code> (hoặc phím <code>C</code>):</strong> Tô màu tách biệt điểm ở frame hiện tại <code>t = 0</code> (xanh lơ) với đuôi sweep tích lũy <code>Δt</code> (vàng/tím) để nhận diện rõ <em>Motion Smear</em> trên xe chạy nhanh.</li>
-        <li><strong>Bấm chọn bất kỳ hộp 3D nào:</strong> Khung ảnh 2D bên phải tự động xoay đúng 1 trong <strong>6 camera 360°</strong> khớp hướng vật thể; bấm <strong>Phóng to 2D</strong> để soi chi tiết hộp chiếu lên ảnh thật.</li>
-        <li><strong>Xoay / Zoom 3D &amp; Tắt nền:</strong> Kéo chuột trái để xoay, cuộn chuột để zoom, bấm nút <code>BG</code> để ẩn điểm sàn/tường và bấm <code>Next / Prev</code> để xem 10 frame liên tiếp của <code>scene-0655</code>.</li>
-      </ul>
-    </div>
+        <article class="card">
+          <div class="card-top">
+            <h3>Auto-Fix Box</h3>
+            <span class="badge badge-green">V2 Beta</span>
+          </div>
+          <p>
+            Hộp dự đoán <strong>CenterPoint thật</strong> kèm <strong>Temporal Track Consensus</strong> (Zero-GT, chỉ áp cho xe đứng yên). So sánh trực tiếp hộp gốc nét đứt &rarr; hộp đề xuất và duyệt 1-click.
+          </p>
+          <div class="card-stats">
+            <span class="stat-chip">53/53 GT matched</span>
+            <span class="stat-chip">-78.4% flips*</span>
+            <span class="stat-chip">Static only</span>
+          </div>
+          <a class="btn btn-green btn-full" href="source-tool/video_label_tool_m45/index.html?demo=1&autofix=1">Mở Auto-Fix (Beta) &rarr;</a>
+        </article>
+
+        <article class="card">
+          <div class="card-top">
+            <h3>Slide Thuyết Trình</h3>
+            <span class="badge">10 trang</span>
+          </div>
+          <p>
+            Bộ slide tổng kết bài toán, phân tầng hình học M45 v2, kết quả thực nghiệm người thật &amp; AI, hiệu quả thời gian thực tế (<code>-32.6%</code>) và lộ trình phát triển V2.
+          </p>
+          <div class="card-stats">
+            <span class="stat-chip">300 DPI charts</span>
+            <span class="stat-chip">Export PDF</span>
+          </div>
+          <a class="btn btn-full" href="docs/m45_final_presentation.html">Xem Slide Deck &rarr;</a>
+        </article>
+      </div>
+    </section>
+
+    <section class="guide">
+      <div class="section-head" style="margin-bottom:0;">
+        <h2>Phím tắt nhanh trong Studio</h2>
+        <span>*Benchmark 10 scene nuScenes v1.0-mini (n = 960 xe Red/Yellow đứng yên)</span>
+      </div>
+      <div class="guide-grid">
+        <div class="guide-item">
+          <strong>Chuyển 1s &harr; 5s (<kbd>Space</kbd>)</strong>
+          So sánh đám điểm gốc 1-sweep và 5-sweep; màu tier giữ nguyên theo <code>1s</code>.
+        </div>
+        <div class="guide-item">
+          <strong>Soi đuôi &amp; nền (<kbd>C</kbd> / <kbd>B</kbd>)</strong>
+          <code>Δt</code> tách điểm <code>t=0</code> và <code>5s</code>; <code>BG</code> ẩn/hiện điểm mặt đường.
+        </div>
+        <div class="guide-item">
+          <strong>Auto-Fix (<kbd>Enter</kbd> / <kbd>X</kbd>)</strong>
+          Ở mode Beta, duyệt hoặc từ chối hộp đề xuất; <kbd>Z</kbd> để hoàn tác.
+        </div>
+        <div class="guide-item">
+          <strong>Chuyển khung (<kbd>D</kbd> / <kbd>F</kbd>)</strong>
+          Lùi hoặc tiến qua 10 frame liên tiếp; kéo trực tiếp 3D/Top để chỉnh hộp.
+        </div>
+      </div>
+    </section>
 
     <footer>
-      <span><strong>Đội A-058:</strong> Thiên · Hùng · Khiêm · Đạt · Đức Anh</span>
-      <span><a href="https://github.com/AI20K-Build-Phase-Cohort-5/A-058" style="color:var(--navy);font-weight:700;">GitHub Repository (AI20K-Build-Phase-Cohort-5/A-058)</a></span>
+      <span><strong>Đội 058 — Sông Dài:</strong> Thiên · Hùng · Khiêm · Đạt · Đức Anh</span>
+      <span><a href="https://github.com/AI20K-Build-Phase-Cohort-5/A-058" target="_blank" rel="noopener">AI20K-Build-Phase-Cohort-5 / A-058</a></span>
     </footer>
-  </div>
+  </main>
 </body>
 </html>
