@@ -47,22 +47,23 @@
     /* Quiet Floating Corner Chrome (fades back so the film owns the room) */
     .corner-brand {
       position: fixed;
-      top: 28px;
-      left: 36px;
+      top: 22px;
+      left: 34px;
       z-index: 40;
       display: inline-flex;
       align-items: center;
-      gap: 9px;
+      gap: 11px;
       text-decoration: none;
       color: var(--ink);
-      font-size: 14px;
-      font-weight: 700;
-      letter-spacing: -0.01em;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.35s ease, color 0.35s ease;
     }
-    body.show-corner-brand .corner-brand { opacity: 0.78; pointer-events: auto; }
+    .corner-brand svg { width: 28px; height: 28px; }
+    body.show-corner-brand .corner-brand { opacity: 0.94; pointer-events: auto; }
     body.show-corner-brand .corner-brand:hover { opacity: 1; }
     body.dark-beat .corner-brand { color: #f5f5f7; }
 
@@ -173,12 +174,13 @@
       gap: 28px;
     }
     .b1-mark {
-      height: 36px;
+      height: clamp(76px, 9vw, 124px);
+      width: auto;
       opacity: 0;
-      transform: translateY(8px);
-      transition: opacity 0.6s ease 0.05s, transform 0.6s var(--ease-snap) 0.05s;
+      transform: translateY(10px) scale(0.96);
+      transition: opacity 0.65s ease 0.05s, transform 0.75s var(--ease-snap) 0.05s;
     }
-    .beat.active .b1-mark { opacity: 1; transform: translateY(0); }
+    .beat.active .b1-mark { opacity: 1; transform: translateY(0) scale(1); }
     .b1-title {
       font-size: clamp(54px, 7.6vw, 112px);
       font-weight: 700;
@@ -559,7 +561,8 @@
       gap: 20px;
     }
     .b6-logo {
-      height: 46px;
+      height: clamp(68px, 7.5vw, 108px);
+      width: auto;
       display: block;
     }
     .b6-title {
