@@ -47,23 +47,23 @@
     /* Quiet Floating Corner Chrome (fades back so the film owns the room) */
     .corner-brand {
       position: fixed;
-      top: 22px;
+      top: 20px;
       left: 34px;
       z-index: 40;
       display: inline-flex;
       align-items: center;
-      gap: 11px;
+      gap: 14px;
       text-decoration: none;
       color: var(--ink);
-      font-size: 18px;
+      font-size: 32px;
       font-weight: 800;
-      letter-spacing: -0.02em;
+      letter-spacing: -0.025em;
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.35s ease, color 0.35s ease;
     }
-    .corner-brand svg { width: 28px; height: 28px; }
-    body.show-corner-brand .corner-brand { opacity: 0.94; pointer-events: auto; }
+    .corner-brand svg { width: 52px; height: 52px; flex-shrink: 0; }
+    body.show-corner-brand .corner-brand { opacity: 0.96; pointer-events: auto; }
     body.show-corner-brand .corner-brand:hover { opacity: 1; }
     body.dark-beat .corner-brand { color: #f5f5f7; }
 
@@ -652,13 +652,13 @@
 <body>
   <!-- Quiet Corner Wordmark (visible on Beats 2–5) -->
   <a class="corner-brand" href="index.html">
-    <svg viewBox="0 0 40 40" width="20" height="20" fill="none" aria-hidden="true">
+    <svg viewBox="0 0 40 40" width="52" height="52" fill="none" aria-hidden="true">
       <rect width="40" height="40" rx="8" fill="#111111"/>
       <polygon points="20,8 31,14 20,20 9,14" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/>
       <polygon points="9,14 20,20 20,32 9,26" stroke="#e11d48" stroke-width="2" stroke-linejoin="round"/>
       <polygon points="31,14 20,20 20,32 31,26" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/>
     </svg>
-    Fast 3D Label
+    <span>Fast <span class="dot-accent">3D</span> Label</span>
   </a>
 
   <!-- Quiet Corner Controls (brightens on hover) -->
