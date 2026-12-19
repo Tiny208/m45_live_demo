@@ -660,6 +660,7 @@
 
   <!-- Quiet Corner Controls (brightens on hover) -->
   <div class="corner-actions">
+    <button type="button" class="corner-link" onclick="showReport()" id="btn-report-txt" title="Show Report &amp; Pause (R)">Report</button>
     <button type="button" class="corner-link" onclick="togglePlay()" id="btn-pause-txt">Pause</button>
     <button type="button" class="corner-link" onclick="toggleFullscreen()">Fullscreen</button>
     <a class="corner-link" href="source-tool/video_label_tool_m45/index.html?demo=1">Open Studio &rarr;</a>
@@ -1316,6 +1317,12 @@
         document.getElementById('btn-pause-txt').textContent = playing ? 'Pause' : 'Play';
         lastTs = performance.now();
       };
+      window.showReport = () => {
+        activate(4);
+        if (playing) togglePlay();
+        const pf = document.getElementById('pf-4');
+        if (pf) pf.style.width = '100%';
+      };
       window.toggleFullscreen = () => {
         if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
         else document.exitFullscreen().catch(() => {});
@@ -1325,6 +1332,7 @@
         if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
         else if (e.key === 'ArrowRight') { e.preventDefault(); jumpTo(idx + 1); }
         else if (e.key === 'ArrowLeft') { e.preventDefault(); jumpTo(idx - 1); }
+        else if (e.key.toLowerCase() === 'r') { e.preventDefault(); showReport(); }
         else if (e.key.toLowerCase() === 'f') { e.preventDefault(); toggleFullscreen(); }
       });
 
