@@ -716,8 +716,12 @@
       </div>
       <div class="split-stage">
         <canvas id="b3-lidar-canvas"></canvas>
-        <div class="stage-caption-tl" id="b3-cap-l">Before &middot; 1 sweep</div>
-        <div class="stage-caption-tr" id="b3-cap-r" style="opacity:0;transition:opacity 0.4s ease;">After &middot; 5 sweeps</div>
+        <div class="stage-caption-tl" id="b3-cap-l">Before &middot; 1 sweep (3 pts)</div>
+        <div class="stage-caption-tr" id="b3-cap-r" style="opacity:0;transition:opacity 0.4s ease;">After &middot; 5 sweeps (63 pts)</div>
+        <div class="b4-inset" style="bottom:60px;">
+          <span class="b4-inset-lbl">Top view</span>
+          <canvas id="b3-bev-canvas" width="260" height="196"></canvas>
+        </div>
       </div>
     </div>
   </section>
@@ -960,18 +964,41 @@
           }
         }
       }
-      function drawGrid(ctx, proj, cx, cy, col) {
+      function isInBoxLocal(p, b, marginXY = 0.0, zCutOverride = null) {
+        const dz = p[2] - b.cz;
+        const zCut = zCutOverride !== null ? zCutOverride : Math.min(0.15, 0.15 * b.h);
+        if (dz < -b.h / 2 + zCut || dz > b.h / 2 + 0.15) return false;
+        const dx = p[0] - b.cx, dy = p[1] - b.cy;
+        const ca = Math.cos(-b.yaw), sa = Math.sin(-b.yaw);
+        const lx = dx * ca - dy * sa, ly = dx * sa + dy * ca;
+        return Math.abs(lx) <= b.l / 2 + marginXY && Math.abs(ly) <= b.w / 2 + marginXY;
+      }
+
+      function drawGrid(ctx, proj, cx, cy, zPlane, col) {
         ctx.strokeStyle = col;
         ctx.lineWidth = 1;
-        const gx0 = Math.round(cx/4)*4, gy0 = Math.round(cy/4)*4;
+        const gx0 = Math.round(cx/2)*2, gy0 = Math.round(cy/2)*2;
         ctx.beginPath();
-        for (let g = -24; g <= 24; g += 4) {
-          const a = proj(gx0+g, gy0-24, -1.8), b = proj(gx0+g, gy0+24, -1.8);
+        for (let g = -20; g <= 20; g += 2) {
+          const a = proj(gx0+g, gy0-20, zPlane), b = proj(gx0+g, gy0+20, zPlane);
           if (a && b) { ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); }
-          const c = proj(gx0-24, gy0+g, -1.8), d = proj(gx0+24, gy0+g, -1.8);
+          const c = proj(gx0-20, gy0+g, zPlane), d = proj(gx0+20, gy0+g, zPlane);
           if (c && d) { ctx.moveTo(c[0], c[1]); ctx.lineTo(d[0], d[1]); }
         }
         ctx.stroke();
+      }
+
+      function drawHeroDots(ctx, pts, b, proj, outerCol, coreCol, rOuter, rCore, marginXY = 0.06) {
+        for (let i = 0; i < pts.length; i++) {
+          const p = pts[i];
+          if (!isInBoxLocal(p, b, marginXY)) continue;
+          const pr = proj(p[0], p[1], p[2]);
+          if (!pr) continue;
+          ctx.fillStyle = outerCol;
+          ctx.beginPath(); ctx.arc(pr[0], pr[1], rOuter, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = coreCol;
+          ctx.beginPath(); ctx.arc(pr[0], pr[1], rCore, 0, Math.PI * 2); ctx.fill();
+        }
       }
 
       // Render Beat 2 photo (subtle monochrome-toned road photo with clean signal-red projected boxes)
@@ -1004,6 +1031,10 @@
         });
       }
 
+      // Pre-extract hero car points for V1_01 #1 (strict M45 ground cut relative to box floor — fixes downhill z < -1.45!)
+      const rescuePts1 = (caseV1 && rescueBox) ? caseV1.points.filter(p => isInBoxLocal(p, rescueBox, 0.08)) : [];
+      const rescuePts5 = (caseV1 && rescueBox) ? caseV1.points_5s.filter(p => isInBoxLocal(p, rescueBox, 0.08)) : [];
+
       // Render Beat 3: Commercial vertical BEFORE / AFTER wipe (1s left vs 5s right!)
       function renderBeat3(t, dur) {
         const cv = document.getElementById('b3-lidar-canvas');
@@ -1011,48 +1042,87 @@
         if (!fit || !caseV1 || !rescueBox) return;
         const { ctx, W, H } = fit;
         const p = t / dur;
-        const yaw = -2.25 + p * 0.55;
-        const dist = 12.8 - p * 2.2;
-        const proj = makeProj(W, H, rescueBox.cx, rescueBox.cy, rescueBox.cz + 0.15, yaw, 0.50, dist);
+        const floorZ = rescueBox.cz - rescueBox.h / 2;
+        const yaw = -2.35 + p * 0.45;
+        const dist = 9.0 - p * 1.1; // tight macro framing so the hero car owns the screen!
+        const proj = makeProj(W, H, rescueBox.cx, rescueBox.cy, rescueBox.cz + 0.1, yaw, 0.48, dist);
 
-        // Wipe sweeps right-to-left revealing 5s across the whole frame between 1.8s and 3.8s
-        const wStart = 1800, wDur = 1900;
+        // Wipe sweeps right-to-left revealing 5s across the whole frame between 1.8s and 3.6s
+        const wStart = 1800, wDur = 1800;
         const wu = Math.max(0, Math.min(1, (t - wStart) / wDur));
-        const we = wu < 0.5 ? 2*wu*wu : 1 - Math.pow(-2*wu + 2, 2)/2; // smooth ease-in-out
-        const splitX = W * (1 - we); // starts at right edge (100% 1s), sweeps to left edge (100% 5s)
+        const we = wu < 0.5 ? 2*wu*wu : 1 - Math.pow(-2*wu + 2, 2)/2;
+        const splitX = W * (1 - we);
 
         const renderSide = (is5s) => {
-          ctx.fillStyle = '#0e0f11';
+          ctx.fillStyle = '#0c0d10';
           ctx.fillRect(0, 0, W, H);
-          drawGrid(ctx, proj, rescueBox.cx, rescueBox.cy, 'rgba(255,255,255,0.06)');
-          const pts = is5s ? caseV1.points_5s : caseV1.points;
-          drawMonoPoints(ctx, pts, proj, W, H, is5s ? 'rgba(244,244,245,0.92)' : 'rgba(212,212,216,0.72)', 'rgba(113,113,122,0.22)', is5s ? 2.8 : 2.6);
+          drawGrid(ctx, proj, rescueBox.cx, rescueBox.cy, floorZ, 'rgba(255,255,255,0.07)');
+          // Keep surrounding context very quiet so the hero car's 3 -> 63+ point explosion pops instantly
+          const allPts = is5s ? caseV1.points_5s : caseV1.points;
+          drawMonoPoints(ctx, allPts, proj, W, H, 'rgba(161,161,170,0.22)', 'rgba(82,82,91,0.12)', 1.8);
           (caseV1.prelabels || []).forEach(b => {
-            if (b === rescueBox) {
-              drawWire(ctx, b, proj, is5s ? '#10b981' : '#e11d48', 2.4, false, true);
-            } else if (Math.hypot(b.cx - rescueBox.cx, b.cy - rescueBox.cy) < 18) {
-              drawWire(ctx, b, proj, 'rgba(255,255,255,0.16)', 1.0, false, false);
+            if (b === rescueBox) return;
+            if (Math.hypot(b.cx - rescueBox.cx, b.cy - rescueBox.cy) < 16) {
+              drawWire(ctx, b, proj, 'rgba(255,255,255,0.10)', 1.0, false, false);
             }
           });
+          // Hero car wireframe + crisp high-contrast points (no z > -1.45 cutoff!)
+          drawWire(ctx, rescueBox, proj, is5s ? '#10b981' : '#e11d48', 2.4, !is5s, true);
+          const heroPts = is5s ? rescuePts5 : rescuePts1;
+          drawHeroDots(
+            ctx, heroPts, rescueBox, proj,
+            is5s ? '#10b981' : '#e11d48',
+            '#ffffff',
+            is5s ? 4.4 : 6.0,
+            is5s ? 2.1 : 2.8,
+            0.08
+          );
         };
 
-        // Left region: 1s
         if (splitX > 0.5) {
           ctx.save(); ctx.beginPath(); ctx.rect(0, 0, splitX, H); ctx.clip();
           renderSide(false);
           ctx.restore();
         }
-        // Right region: 5s
         if (splitX < W - 0.5) {
           ctx.save(); ctx.beginPath(); ctx.rect(splitX, 0, W - splitX, H); ctx.clip();
           renderSide(true);
           ctx.restore();
         }
-        // Crisp 1.5px pure white commercial wipe hairline
         if (splitX > 2 && splitX < W - 2) {
-          ctx.strokeStyle = 'rgba(255,255,255,0.92)';
-          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = 'rgba(255,255,255,0.95)';
+          ctx.lineWidth = 2;
           ctx.beginPath(); ctx.moveTo(splitX, 0); ctx.lineTo(splitX, H); ctx.stroke();
+        }
+
+        // Synced Top-Down BEV inset showing the exact same 1s -> 5s silhouette jump
+        const bcv = document.getElementById('b3-bev-canvas');
+        if (bcv) {
+          const bctx = bcv.getContext('2d');
+          const bW = bcv.width, bH = bcv.height, half = 3.8, sc = Math.min(bW, bH) / (2 * half);
+          const ca = Math.cos(-rescueBox.yaw), sa = Math.sin(-rescueBox.yaw);
+          const toS = (p3) => {
+            const dx = p3[0] - rescueBox.cx, dy = p3[1] - rescueBox.cy;
+            const lx = dx * ca - dy * sa, ly = dx * sa + dy * ca;
+            return [bW / 2 + lx * sc, bH / 2 - ly * sc];
+          };
+          const show5 = we > 0.5;
+          bctx.fillStyle = '#090a0c'; bctx.fillRect(0, 0, bW, bH);
+          const hl = rescueBox.l * sc / 2, hw = rescueBox.w * sc / 2;
+          bctx.save();
+          if (!show5) bctx.setLineDash([4, 3]);
+          bctx.strokeStyle = show5 ? '#10b981' : '#e11d48';
+          bctx.lineWidth = 1.8;
+          bctx.strokeRect(bW / 2 - hl, bH / 2 - hw, hl * 2, hw * 2);
+          bctx.restore();
+          const hPts = show5 ? rescuePts5 : rescuePts1;
+          for (let i = 0; i < hPts.length; i++) {
+            const [sx, sy] = toS(hPts[i]);
+            bctx.fillStyle = show5 ? '#34d399' : '#fb7185';
+            bctx.beginPath(); bctx.arc(sx, sy, show5 ? 2.8 : 4.2, 0, Math.PI * 2); bctx.fill();
+            bctx.fillStyle = '#ffffff';
+            bctx.beginPath(); bctx.arc(sx, sy, 1.3, 0, Math.PI * 2); bctx.fill();
+          }
         }
 
         // Sync minimal text counter with wipe crossing center
@@ -1067,17 +1137,17 @@
           const cu = Math.min(1, (we - 0.48) / 0.35);
           ptsEl.textContent = String(Math.round(3 + 60 * cu));
           ptsEl.classList.add('is-ok');
-          unitEl.textContent = 'points · Green';
+          unitEl.textContent = 'points · Green (21×)';
           sw1.className = ''; sw5.className = 'on-ok';
           capR.style.opacity = '1';
-          capL.style.opacity = (splitX < 180) ? '0' : '0.72';
+          capL.style.opacity = (splitX < 220) ? '0' : '0.78';
         } else {
           ptsEl.textContent = '3';
           ptsEl.classList.remove('is-ok');
           unitEl.textContent = 'points · Red';
           sw1.className = 'on'; sw5.className = '';
-          capR.style.opacity = (splitX < W - 180) ? '1' : '0';
-          capL.style.opacity = '0.72';
+          capR.style.opacity = (splitX < W - 220) ? '1' : '0';
+          capL.style.opacity = '0.78';
         }
       }
 
@@ -1112,8 +1182,8 @@
 
         ctx.fillStyle = '#0e0f11';
         ctx.fillRect(0, 0, W, H);
-        drawGrid(ctx, proj, afTarget.cx, afTarget.cy, 'rgba(255,255,255,0.06)');
-        drawMonoPoints(ctx, caseV8.points_5s || caseV8.points, proj, W, H, 'rgba(244,244,245,0.88)', 'rgba(113,113,122,0.2)', 2.4);
+        drawGrid(ctx, proj, afTarget.cx, afTarget.cy, afTarget.cz - afTarget.h / 2, 'rgba(255,255,255,0.06)');
+        drawMonoPoints(ctx, caseV8.points_5s || caseV8.points, proj, W, H, 'rgba(244,244,245,0.78)', 'rgba(113,113,122,0.18)', 2.3);
 
         afBoxesV8.forEach((b, i) => {
           if (i === 0) return;
