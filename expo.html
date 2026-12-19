@@ -1,0 +1,1532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fast 3D Label — Tech Expo Showcase Display</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --panel: rgba(13, 19, 32, 0.82);
+      --panel-solid: #0e1525;
+      --border: rgba(148, 163, 184, 0.18);
+      --border-hi: rgba(148, 163, 184, 0.34);
+      --text-1: #f8fafc;
+      --text-2: #cbd5e1;
+      --text-3: #94a3b8;
+      --blue: #3b82f6;
+      --blue-bright: #60a5fa;
+      --emerald: #10b981;
+      --emerald-bright: #34d399;
+      --red: #ef4444;
+      --red-bright: #f87171;
+      --amber: #f59e0b;
+      --slate: #64748b;
+      --sans: "IBM Plex Sans", "Inter", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      --mono: "IBM Plex Mono", "JetBrains Mono", "Cascadia Code", ui-monospace, SFMono-Regular, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text-1);
+      font-family: var(--sans);
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+    /* Fullscreen Live 3D LiDAR Stage */
+    #stage-3d {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+      z-index: 1;
+    }
+
+    /* Subtle dark vignette for text legibility on TVs */
+    .vignette {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse at 50% 50%, rgba(7, 11, 20, 0.10) 0%, rgba(7, 11, 20, 0.72) 100%),
+        linear-gradient(180deg, rgba(7, 11, 20, 0.65) 0%, rgba(7, 11, 20, 0.0) 18%, rgba(7, 11, 20, 0.0) 82%, rgba(7, 11, 20, 0.82) 100%);
+      transition: background 0.6s ease;
+    }
+    body.dim-stage .vignette {
+      background: radial-gradient(ellipse at 50% 50%, rgba(7, 11, 20, 0.66) 0%, rgba(7, 11, 20, 0.90) 100%);
+    }
+
+    /* Top Chrome */
+    .expo-top {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 62px;
+      padding: 0 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 20;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      text-decoration: none;
+      color: var(--text-1);
+    }
+    .brand-title {
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .brand-title span { color: #fb7185; }
+    .brand-sub {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-3);
+      letter-spacing: 0.08em;
+      padding: 3px 8px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.6);
+    }
+
+    .top-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .scene-pill {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--emerald-bright);
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(52, 211, 153, 0.32);
+      padding: 5px 12px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--emerald-bright);
+      box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.7);
+      animation: pulseDot 1.8s infinite;
+    }
+    @keyframes pulseDot {
+      0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.7); }
+      70% { box-shadow: 0 0 0 8px rgba(52, 211, 153, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
+    }
+
+    .top-btn {
+      font-family: var(--sans);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-1);
+      text-decoration: none;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid var(--border-hi);
+      border-radius: 7px;
+      padding: 7px 14px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      backdrop-filter: blur(8px);
+      transition: background 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+    }
+    .top-btn:hover { background: rgba(30, 41, 59, 0.92); border-color: rgba(255, 255, 255, 0.4); }
+    .top-btn.cta {
+      background: #1d4ed8;
+      border-color: #3b82f6;
+    }
+    .top-btn.cta:hover { background: #2563eb; }
+
+    /* Scene Layer Container */
+    .scene {
+      position: fixed;
+      inset: 62px 32px 58px 32px;
+      z-index: 10;
+      opacity: 0;
+      transform: translateY(14px) scale(0.985);
+      pointer-events: none;
+      transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1), transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .scene.active {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+
+    /* ==================== SCENE 1: HERO ==================== */
+    .hero-panel {
+      max-width: 920px;
+      text-align: center;
+      background: rgba(10, 15, 26, 0.74);
+      border: 1px solid var(--border-hi);
+      border-radius: 18px;
+      padding: 44px 52px;
+      backdrop-filter: blur(14px);
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--blue-bright);
+      background: rgba(59, 130, 246, 0.14);
+      border: 1px solid rgba(96, 165, 250, 0.3);
+      padding: 5px 14px;
+      border-radius: 999px;
+      margin-bottom: 20px;
+    }
+    .hero-title {
+      font-size: clamp(40px, 5.2vw, 66px);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.08;
+      margin-bottom: 18px;
+      color: #ffffff;
+    }
+    .hero-title .hl {
+      color: var(--emerald-bright);
+    }
+    .hero-desc {
+      font-size: clamp(16px, 1.55vw, 21px);
+      color: var(--text-2);
+      line-height: 1.48;
+      max-width: 740px;
+      margin: 0 auto 28px;
+    }
+    .hero-chips {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .hero-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 16px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border-hi);
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-1);
+    }
+    .hero-chip strong {
+      font-family: var(--mono);
+      font-size: 15px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ==================== SCENE 2 & 3: LIVE DEMO OVERLAYS ==================== */
+    .demo-layout {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      padding-bottom: 10px;
+      pointer-events: none;
+    }
+    .demo-card {
+      width: 410px;
+      background: var(--panel);
+      border: 1px solid var(--border-hi);
+      border-radius: 14px;
+      padding: 22px 24px;
+      backdrop-filter: blur(12px);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      pointer-events: auto;
+    }
+    .demo-step {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--blue-bright);
+    }
+    .demo-card h2 {
+      font-size: 25px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.18;
+      color: #ffffff;
+    }
+    .demo-card p {
+      font-size: 14px;
+      color: var(--text-2);
+      line-height: 1.45;
+    }
+
+    .sim-control-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: rgba(7, 11, 20, 0.72);
+      border: 1px solid var(--border);
+    }
+    .sim-seg {
+      display: inline-flex;
+      background: rgba(30, 41, 59, 0.8);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 3px;
+      gap: 4px;
+    }
+    .sim-seg-btn {
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 6px 14px;
+      border-radius: 6px;
+      color: var(--text-3);
+      transition: all 0.25s ease;
+    }
+    .sim-seg-btn.active-1s {
+      background: #ef4444;
+      color: #ffffff;
+      box-shadow: 0 0 14px rgba(239, 68, 68, 0.4);
+    }
+    .sim-seg-btn.active-5s {
+      background: var(--emerald);
+      color: #ffffff;
+      box-shadow: 0 0 18px rgba(16, 185, 129, 0.5);
+    }
+    .sim-metric {
+      text-align: right;
+    }
+    .sim-metric-val {
+      font-family: var(--mono);
+      font-size: 26px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+      color: #ffffff;
+    }
+    .sim-metric-sub {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .sim-action-btn {
+      width: 100%;
+      padding: 11px 16px;
+      border-radius: 9px;
+      font-family: var(--mono);
+      font-size: 13.5px;
+      font-weight: 700;
+      text-align: center;
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      background: rgba(16, 185, 129, 0.16);
+      color: var(--emerald-bright);
+      transition: all 0.25s ease;
+    }
+    .sim-action-btn.pressed {
+      background: var(--emerald);
+      color: #ffffff;
+      border-color: var(--emerald-bright);
+      transform: scale(0.98);
+      box-shadow: 0 0 22px rgba(16, 185, 129, 0.55);
+    }
+
+    .inset-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      align-items: flex-end;
+    }
+    .inset-card {
+      background: var(--panel);
+      border: 1px solid var(--border-hi);
+      border-radius: 12px;
+      overflow: hidden;
+      backdrop-filter: blur(10px);
+    }
+    .inset-head {
+      padding: 6px 12px;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-2);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      background: rgba(7, 11, 20, 0.65);
+    }
+    .inset-canvas {
+      display: block;
+      background: #070b14;
+    }
+
+    /* ==================== SCENE 4: ANIMATED CHARTS ==================== */
+    .analytics-wrap {
+      width: 100%;
+      max-width: 1320px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .analytics-header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .analytics-header h2 {
+      font-size: clamp(26px, 2.8vw, 38px);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+    }
+    .analytics-header p {
+      font-family: var(--mono);
+      font-size: 13px;
+      color: var(--text-3);
+    }
+
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+    .chart-card {
+      background: rgba(13, 19, 32, 0.88);
+      border: 1px solid var(--border-hi);
+      border-radius: 14px;
+      padding: 22px 24px;
+      backdrop-filter: blur(14px);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .chart-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .chart-kicker {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-3);
+      margin-bottom: 4px;
+    }
+    .chart-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+    .chart-badge {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 6px;
+      background: rgba(16, 185, 129, 0.16);
+      color: var(--emerald-bright);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      white-space: nowrap;
+    }
+    .chart-badge.blue {
+      background: rgba(59, 130, 246, 0.16);
+      color: var(--blue-bright);
+      border-color: rgba(96, 165, 250, 0.35);
+    }
+
+    /* Animated Horizontal Bars (Chart 1) */
+    .hbar-group {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      margin: 6px 0;
+    }
+    .hbar-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .hbar-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+    .hbar-val {
+      font-family: var(--mono);
+      font-size: 18px;
+      font-weight: 800;
+    }
+    .hbar-track {
+      height: 18px;
+      background: rgba(30, 41, 59, 0.9);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .hbar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      transition: width 1.15s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .hbar-fill.emerald { background: linear-gradient(90deg, #059669, #34d399); }
+    .hbar-fill.slate { background: linear-gradient(90deg, #475569, #94a3b8); }
+
+    /* Animated Vertical Columns (Chart 2: AI Miss Rate) */
+    .vbar-chart {
+      height: 196px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      align-items: end;
+      padding-top: 22px;
+      border-bottom: 1px solid var(--border);
+    }
+    .vbar-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      height: 100%;
+      gap: 6px;
+    }
+    .vbar-num {
+      font-family: var(--mono);
+      font-size: 14px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+    .vbar-bar {
+      width: 100%;
+      max-width: 56px;
+      height: 0%;
+      border-radius: 7px 7px 0 0;
+      transition: height 1.15s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .vbar-lbl {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-3);
+      padding: 6px 0 2px;
+    }
+
+    /* Animated Radial Gauges (Chart 3: Impact) */
+    .gauge-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .gauge-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(7, 11, 20, 0.55);
+      border: 1px solid var(--border);
+    }
+    .ring-svg { width: 54px; height: 54px; flex-shrink: 0; transform: rotate(-90deg); }
+    .ring-bg { fill: none; stroke: rgba(148, 163, 184, 0.18); stroke-width: 5.5; }
+    .ring-fg {
+      fill: none;
+      stroke-width: 5.5;
+      stroke-linecap: round;
+      stroke-dasharray: 138.23;
+      stroke-dashoffset: 138.23;
+      transition: stroke-dashoffset 1.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .gauge-info strong {
+      display: block;
+      font-family: var(--mono);
+      font-size: 20px;
+      font-weight: 800;
+      line-height: 1.15;
+    }
+    .gauge-info span {
+      font-size: 12.5px;
+      color: var(--text-2);
+    }
+
+    .chart-foot {
+      margin-top: auto;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--text-3);
+    }
+
+    /* ==================== SCENE 5: CTA & QR ==================== */
+    .cta-grid {
+      width: 100%;
+      max-width: 1160px;
+      display: grid;
+      grid-template-columns: 1.35fr 0.65fr;
+      gap: 28px;
+      align-items: center;
+      background: rgba(10, 15, 26, 0.84);
+      border: 1px solid var(--border-hi);
+      border-radius: 18px;
+      padding: 40px 46px;
+      backdrop-filter: blur(14px);
+    }
+    .cta-left h2 {
+      font-size: clamp(32px, 3.8vw, 50px);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.1;
+      margin-bottom: 14px;
+    }
+    .cta-left p {
+      font-size: 17px;
+      color: var(--text-2);
+      margin-bottom: 26px;
+    }
+    .cta-kpis {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+    .cta-kpi {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border-hi);
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+    .cta-kpi-val {
+      font-family: var(--mono);
+      font-size: 32px;
+      font-weight: 800;
+      line-height: 1.1;
+      margin-bottom: 4px;
+    }
+    .cta-kpi-lbl {
+      font-size: 12.5px;
+      color: var(--text-3);
+      font-weight: 600;
+    }
+    .qr-box {
+      background: #ffffff;
+      color: #0f172a;
+      border-radius: 16px;
+      padding: 22px 22px 18px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .qr-box img {
+      width: 210px;
+      height: 210px;
+      display: block;
+    }
+    .qr-title {
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #0f172a;
+    }
+    .qr-url {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #475569;
+    }
+
+    /* Bottom Timeline Bar */
+    .expo-bottom {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 50px;
+      padding: 0 28px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      z-index: 20;
+    }
+    .play-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 6px;
+      border: 1px solid var(--border-hi);
+      background: rgba(15, 23, 42, 0.8);
+      color: var(--text-1);
+      font-size: 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .play-btn:hover { background: rgba(30, 41, 59, 0.95); }
+    .timeline {
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+    }
+    .tl-seg {
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .tl-lbl {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--text-3);
+      display: flex;
+      justify-content: space-between;
+      transition: color 0.2s ease;
+    }
+    .tl-seg.active .tl-lbl { color: #ffffff; }
+    .tl-track {
+      height: 4px;
+      border-radius: 99px;
+      background: rgba(148, 163, 184, 0.22);
+      overflow: hidden;
+    }
+    .tl-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--emerald-bright);
+      border-radius: 99px;
+    }
+    .tl-seg.done .tl-fill { width: 100%; background: rgba(52, 211, 153, 0.45); }
+
+    @media (max-width: 1080px) {
+      .charts-grid { grid-template-columns: 1fr; overflow-y: auto; max-height: 70vh; }
+      .cta-grid { grid-template-columns: 1fr; padding: 24px; }
+      .demo-card { width: 320px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- LIVE 60FPS 3D LIDAR BACKGROUND STAGE -->
+  <canvas id="stage-3d"></canvas>
+  <div class="vignette"></div>
+
+  <!-- TOP EXPO CHROME -->
+  <header class="expo-top">
+    <a class="brand" href="index.html">
+      <svg viewBox="0 0 40 40" width="32" height="32" fill="none" aria-hidden="true">
+        <rect width="40" height="40" rx="9" fill="#0f172a" stroke="rgba(148,163,184,0.35)" stroke-width="1.2"/>
+        <polygon points="20,7 32,13.5 20,20 8,13.5" fill="rgba(13,148,136,0.35)" stroke="#2dd4bf" stroke-width="2" stroke-linejoin="round"/>
+        <polygon points="8,13.5 20,20 20,33 8,26.5" fill="rgba(225,29,72,0.28)" stroke="#fb7185" stroke-width="2" stroke-linejoin="round"/>
+        <polygon points="32,13.5 20,20 20,33 32,26.5" fill="rgba(248,250,252,0.12)" stroke="#f8fafc" stroke-width="2" stroke-linejoin="round"/>
+        <circle cx="20" cy="20" r="2.6" fill="#e11d48"/>
+      </svg>
+      <span class="brand-title">Fast <span>3D</span> Label</span>
+      <span class="brand-sub">TEAM 058 &middot; AI20K</span>
+    </a>
+    <div class="top-right">
+      <span class="scene-pill"><span class="live-dot"></span><span id="scene-pill-txt">01 / 05 &middot; OVERVIEW</span></span>
+      <button type="button" class="top-btn" onclick="toggleFullscreen()" title="Fullscreen (F)">&#x26F6; Fullscreen</button>
+      <a class="top-btn cta" href="source-tool/video_label_tool_m45/index.html?demo=1">Try Live Studio &rarr;</a>
+    </div>
+  </header>
+
+  <!-- SCENE 1: HERO INTRO PANEL -->
+  <section class="scene active" id="scene-0">
+    <div class="hero-panel">
+      <div class="eyebrow">DATA-CENTRIC 3D LIDAR ANNOTATION</div>
+      <h1 class="hero-title">Label 3D LiDAR <span class="hl">32.6% Faster.</span></h1>
+      <p class="hero-desc">
+        Automated geometric difficulty triage, adaptive <strong>5-sweep point rescue</strong>, and <strong>Temporal Auto-Fix</strong> for autonomous driving datasets — zero ground-truth leakage.
+      </p>
+      <div class="hero-chips">
+        <div class="hero-chip"><strong style="color:var(--red-bright);">100%</strong> Red Precision</div>
+        <div class="hero-chip"><strong style="color:var(--emerald-bright);">59.4%</strong> 5-Sweep Rescue</div>
+        <div class="hero-chip"><strong style="color:var(--blue-bright);">0.8258</strong> AI Risk ROC-AUC</div>
+        <div class="hero-chip"><strong style="color:#facc15;">6-Cam 360&deg;</strong> nuScenes Real Data</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCENE 2: AUTOMATED 5-SWEEP RESCUE DEMO -->
+  <section class="scene" id="scene-1">
+    <div class="demo-layout">
+      <div class="demo-card">
+        <div class="demo-step">01 / ADAPTIVE 5-SWEEP RESCUE</div>
+        <h2>Sparse 3-Point Car &rarr; Crystal Clear in 1 Click</h2>
+        <p>
+          M45 detects sparse <strong>Red</strong> objects in single-sweep LiDAR and accumulates <strong>5 ego-compensated sweeps</strong> — recovering full vehicle shape while keeping motion smear at just <strong>1.01%</strong>.
+        </p>
+        <div class="sim-control-row">
+          <div class="sim-seg">
+            <span class="sim-seg-btn active-1s" id="sim-btn-1s">1s</span>
+            <span class="sim-seg-btn" id="sim-btn-5s">5s</span>
+          </div>
+          <div class="sim-metric">
+            <div class="sim-metric-val" id="sim-pts-val">3 pts</div>
+            <div class="sim-metric-sub" id="sim-tier-sub" style="color:var(--red-bright);">RED &middot; SPARSE (26.5m)</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="inset-stack">
+        <div class="inset-card">
+          <div class="inset-head">
+            <span>SYNCED 6-CAMERA 2D VIEW</span>
+            <span style="color:var(--emerald-bright);" id="cam-rescue-ch">CAM_BACK</span>
+          </div>
+          <canvas id="inset-cam-rescue" class="inset-canvas" width="380" height="214"></canvas>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCENE 3: AUTOMATED AUTO-FIX BETA DEMO -->
+  <section class="scene" id="scene-2">
+    <div class="demo-layout">
+      <div class="demo-card">
+        <div class="demo-step" style="color:var(--emerald-bright);">02 / TEMPORAL AUTO-FIX (V2 BETA)</div>
+        <h2>Multi-Frame Consensus Snaps Skewed Boxes Straight</h2>
+        <p>
+          On real <strong>CenterPoint</strong> predictions, M45 aggregates static-vehicle consensus across neighboring frames — cutting <strong>180&deg; heading flips by 72.6%</strong> and turning manual edits into 1-click verification.
+        </p>
+        <div class="sim-control-row">
+          <div>
+            <div class="mono" style="font-size:11px;color:var(--text-3);">REAL CENTERPOINT (V1_08)</div>
+            <div class="mono" id="sim-af-err" style="font-size:15px;font-weight:800;color:var(--red-bright);margin-top:2px;">32.8&deg; SKEW + 180&deg; FLIP</div>
+          </div>
+          <div class="sim-metric">
+            <div class="mono" style="font-size:11px;color:var(--text-3);">CONFIDENCE</div>
+            <div class="mono" style="font-size:15px;font-weight:800;color:var(--emerald-bright);margin-top:2px;">0.69 &rarr; 0.80</div>
+          </div>
+        </div>
+        <div class="sim-action-btn" id="sim-af-btn">Accept Auto-Fix (1-Click)</div>
+      </div>
+
+      <div class="inset-stack">
+        <div class="inset-card">
+          <div class="inset-head">
+            <span>TOP-DOWN BEV</span>
+            <span style="color:var(--emerald-bright);" id="bev-af-badge">RAW (DASHED) &rarr; FIX (SOLID)</span>
+          </div>
+          <canvas id="inset-bev-af" class="inset-canvas" width="350" height="220"></canvas>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCENE 4: ANIMATED ACCURACY & IMPACT CHARTS -->
+  <section class="scene" id="scene-3">
+    <div class="analytics-wrap">
+      <div class="analytics-header">
+        <div>
+          <div class="demo-step" style="margin-bottom:4px;">03 / EMPIRICAL VALIDATION &middot; NUSCENES V1.0-MINI</div>
+          <h2>Proven Accuracy &amp; Real-World Speed Gains</h2>
+        </div>
+        <p style="white-space:nowrap;">18,538 Objects &middot; 90 Blind Samples &middot; 440 Timed Frames &middot; 54/54 Tests</p>
+      </div>
+
+      <div class="charts-grid">
+        <!-- Chart 1: Human Blind Test Precision -->
+        <div class="chart-card">
+          <div class="chart-top">
+            <div>
+              <div class="chart-kicker">Human Blind Test (n = 90)</div>
+              <div class="chart-title">Hard-Case Precision</div>
+            </div>
+            <span class="chart-badge">+33.3 pp</span>
+          </div>
+          <div class="hbar-group">
+            <div class="hbar-row">
+              <div class="hbar-meta">
+                <span>Fast 3D Label (M45 Red)</span>
+                <span class="hbar-val" style="color:var(--emerald-bright);" id="num-p-m45">0.0%</span>
+              </div>
+              <div class="hbar-track"><div class="hbar-fill emerald" id="bar-p-m45" data-w="100"></div></div>
+            </div>
+            <div class="hbar-row">
+              <div class="hbar-meta">
+                <span style="color:var(--text-3);">Raw Point-Count Baseline</span>
+                <span class="hbar-val" style="color:var(--text-2);" id="num-p-base">0.0%</span>
+              </div>
+              <div class="hbar-track"><div class="hbar-fill slate" id="bar-p-base" data-w="66.7"></div></div>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px;">
+            <div style="background:rgba(7,11,20,0.55);border:1px solid var(--border);border-radius:8px;padding:10px;">
+              <div class="mono" style="font-size:20px;font-weight:800;color:#fff;">30 / 30</div>
+              <div style="font-size:11.5px;color:var(--text-3);">Red Cases Verified</div>
+            </div>
+            <div style="background:rgba(7,11,20,0.55);border:1px solid var(--border);border-radius:8px;padding:10px;">
+              <div class="mono" style="font-size:20px;font-weight:800;color:var(--blue-bright);">84.2%</div>
+              <div style="font-size:11.5px;color:var(--text-3);">3-Annotator Agreement</div>
+            </div>
+          </div>
+          <div class="chart-foot">Zero Ground-Truth Leakage &middot; Frozen Config SHA-256</div>
+        </div>
+
+        <!-- Chart 2: AI Miss Rate by Tier -->
+        <div class="chart-card">
+          <div class="chart-top">
+            <div>
+              <div class="chart-kicker">CenterPoint 3D (18,364 GT)</div>
+              <div class="chart-title">AI Miss Rate by Tier</div>
+            </div>
+            <span class="chart-badge blue">AUC 0.8258</span>
+          </div>
+          <div class="vbar-chart">
+            <div class="vbar-col">
+              <span class="vbar-num" id="num-m-g">0%</span>
+              <div class="vbar-bar" id="bar-m-g" data-h="8" style="background:linear-gradient(180deg,#34d399,#059669);"></div>
+              <span class="vbar-lbl" style="color:var(--emerald-bright);">GREEN</span>
+            </div>
+            <div class="vbar-col">
+              <span class="vbar-num" id="num-m-y">0%</span>
+              <div class="vbar-bar" id="bar-m-y" data-h="13" style="background:linear-gradient(180deg,#fbbf24,#d97706);"></div>
+              <span class="vbar-lbl" style="color:#fbbf24;">YELLOW</span>
+            </div>
+            <div class="vbar-col">
+              <span class="vbar-num" id="num-m-r">0%</span>
+              <div class="vbar-bar" id="bar-m-r" data-h="46" style="background:linear-gradient(180deg,#f87171,#dc2626);"></div>
+              <span class="vbar-lbl" style="color:var(--red-bright);">RED</span>
+            </div>
+            <div class="vbar-col">
+              <span class="vbar-num" id="num-m-u">0%</span>
+              <div class="vbar-bar" id="bar-m-u" data-h="96" style="background:linear-gradient(180deg,#94a3b8,#475569);"></div>
+              <span class="vbar-lbl">0-PTS</span>
+            </div>
+          </div>
+          <div class="chart-foot">Red missed <strong style="color:#fff;">12.1&times;</strong> more often than Green &middot; +0.0937 AUC vs Baseline</div>
+        </div>
+
+        <!-- Chart 3: Real Operational Impact -->
+        <div class="chart-card">
+          <div class="chart-top">
+            <div>
+              <div class="chart-kicker">440 Frames &middot; 5 Annotators</div>
+              <div class="chart-title">Verified Speed &amp; Rescue</div>
+            </div>
+            <span class="chart-badge">REAL DATA</span>
+          </div>
+          <div class="gauge-list">
+            <div class="gauge-row">
+              <svg class="ring-svg" viewBox="0 0 54 54">
+                <circle class="ring-bg" cx="27" cy="27" r="22"></circle>
+                <circle class="ring-fg" id="ring-rescue" stroke="#10b981" cx="27" cy="27" r="22" data-pct="59.4"></circle>
+              </svg>
+              <div class="gauge-info">
+                <strong style="color:var(--emerald-bright);" id="num-g-rescue">0%</strong>
+                <span>Red Cases Rescued by 5-Sweep (78.4% Wet Night)</span>
+              </div>
+            </div>
+            <div class="gauge-row">
+              <svg class="ring-svg" viewBox="0 0 54 54">
+                <circle class="ring-bg" cx="27" cy="27" r="22"></circle>
+                <circle class="ring-fg" id="ring-effort" stroke="#3b82f6" cx="27" cy="27" r="22" data-pct="32.6"></circle>
+              </svg>
+              <div class="gauge-info">
+                <strong style="color:var(--blue-bright);" id="num-g-effort">0%</strong>
+                <span>Real Labeling Effort (4.20s &rarr; 2.83s / valid box)</span>
+              </div>
+            </div>
+            <div class="gauge-row">
+              <svg class="ring-svg" viewBox="0 0 54 54">
+                <circle class="ring-bg" cx="27" cy="27" r="22"></circle>
+                <circle class="ring-fg" id="ring-flips" stroke="#f59e0b" cx="27" cy="27" r="22" data-pct="72.6"></circle>
+              </svg>
+              <div class="gauge-info">
+                <strong style="color:#fbbf24;" id="num-g-flips">0%</strong>
+                <span>180&deg; Heading Flips Cut (Auto-Fix Beta &middot; 10 Scenes)</span>
+              </div>
+            </div>
+          </div>
+          <div class="chart-foot">CVAT XML 1.1 Compatible &middot; Lightweight CPU Pre-Processor</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCENE 5: BOOTH CTA & QR CODE -->
+  <section class="scene" id="scene-4">
+    <div class="cta-grid">
+      <div class="cta-left">
+        <div class="eyebrow">INTERACTIVE 3D MVP &middot; TRY IT RIGHT NOW</div>
+        <h2>Experience Fast 3D Label on Your Own Device</h2>
+        <p>
+          Explore 10 live 360&deg; 6-camera frames from <strong>nuScenes</strong>, toggle <code>1s &harr; 5s</code> in real time, and test 1-click <strong>Temporal Auto-Fix</strong> directly in the browser.
+        </p>
+        <div class="cta-kpis">
+          <div class="cta-kpi">
+            <div class="cta-kpi-val" style="color:var(--red-bright);">100%</div>
+            <div class="cta-kpi-lbl">Red Precision</div>
+          </div>
+          <div class="cta-kpi">
+            <div class="cta-kpi-val" style="color:var(--emerald-bright);">59.4%</div>
+            <div class="cta-kpi-lbl">5-Sweep Rescue</div>
+          </div>
+          <div class="cta-kpi">
+            <div class="cta-kpi-val" style="color:var(--blue-bright);">-32.6%</div>
+            <div class="cta-kpi-lbl">Real Effort Cut</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="qr-box">
+        <img src="docs/assets/qr_live_demo.svg" alt="QR Code for Fast 3D Label Live Demo" />
+        <div class="qr-title">Scan to Launch Live Demo</div>
+        <div class="qr-url">tiny208.github.io/m45_live_demo</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BOTTOM SCENE TIMELINE -->
+  <footer class="expo-bottom">
+    <button type="button" class="play-btn" id="btn-play" onclick="togglePlay()" title="Play / Pause (Space)">&#10074;&#10074;</button>
+    <div class="timeline" id="timeline">
+      <div class="tl-seg active" onclick="jumpToScene(0)"><div class="tl-lbl"><span>01 INTRO</span></div><div class="tl-track"><div class="tl-fill" id="tl-0"></div></div></div>
+      <div class="tl-seg" onclick="jumpToScene(1)"><div class="tl-lbl"><span>02 5-SWEEP</span></div><div class="tl-track"><div class="tl-fill" id="tl-1"></div></div></div>
+      <div class="tl-seg" onclick="jumpToScene(2)"><div class="tl-lbl"><span>03 AUTO-FIX</span></div><div class="tl-track"><div class="tl-fill" id="tl-2"></div></div></div>
+      <div class="tl-seg" onclick="jumpToScene(3)"><div class="tl-lbl"><span>04 ACCURACY</span></div><div class="tl-track"><div class="tl-fill" id="tl-3"></div></div></div>
+      <div class="tl-seg" onclick="jumpToScene(4)"><div class="tl-lbl"><span>05 LIVE QR</span></div><div class="tl-track"><div class="tl-fill" id="tl-4"></div></div></div>
+    </div>
+  </footer>
+
+  <!-- REUSE EXISTING LOCAL DATA (100% OFFLINE) -->
+  <script src="source-tool/video_label_tool_m45/cases_data.js"></script>
+  <script src="source-tool/video_label_tool_m45/autofix_data.js"></script>
+  <script>
+    (function () {
+      const SCENES = [
+        { id: 'hero',      label: '01 / 05 · OVERVIEW',        dur: 5500, dim: false },
+        { id: 'rescue',    label: '02 / 05 · 5-SWEEP RESCUE',  dur: 8000, dim: false },
+        { id: 'autofix',   label: '03 / 05 · TEMPORAL AUTO-FIX', dur: 8200, dim: false },
+        { id: 'analytics', label: '04 / 05 · VALIDATION',      dur: 8500, dim: true  },
+        { id: 'cta',       label: '05 / 05 · TRY LIVE DEMO',   dur: 6200, dim: true  },
+      ];
+
+      const cases = window.J33_CASES || [];
+      const afData = window.M45_AUTOFIX_DATA || { cases: {} };
+      const caseV1 = cases[0] || null;        // V1_01 (hero + rescue #1: 3 -> 63 pts)
+      const caseV8 = cases[7] || cases[0];    // V1_08 (autofix #0: 32.8° skew + 180° flip)
+      const rescueBox = caseV1 && caseV1.prelabels ? (caseV1.prelabels[1] || caseV1.prelabels[0]) : null;
+      const afBoxesV8 = (afData.cases && afData.cases.V1_08) ? afData.cases.V1_08.prelabels : (caseV8 ? caseV8.prelabels : []);
+      const afTarget = afBoxesV8[0] || null;
+
+      // Preload best camera image for rescueBox (V1_01 #1)
+      let rescueCamCh = 'CAM_BACK';
+      let rescueCamObj = null;
+      const rescueCamImg = new Image();
+      if (caseV1 && caseV1.cameras && rescueBox) {
+        let bestS = Infinity;
+        for (const [ch, cam] of Object.entries(caseV1.cameras)) {
+          const P = cam.proj;
+          const w = P[2][0]*rescueBox.cx + P[2][1]*rescueBox.cy + P[2][2]*rescueBox.cz + P[2][3];
+          if (w <= 0.5) continue;
+          const u = (P[0][0]*rescueBox.cx + P[0][1]*rescueBox.cy + P[0][2]*rescueBox.cz + P[0][3]) / w / (cam.width || 1600);
+          const v = (P[1][0]*rescueBox.cx + P[1][1]*rescueBox.cy + P[1][2]*rescueBox.cz + P[1][3]) / w / (cam.height || 900);
+          const sc = (u >= 0 && u <= 1 && v >= 0 && v <= 1 ? 0 : 10) + Math.hypot(u - 0.5, v - 0.5);
+          if (sc < bestS) { bestS = sc; rescueCamCh = ch; }
+        }
+        rescueCamObj = caseV1.cameras[rescueCamCh];
+        document.getElementById('cam-rescue-ch').textContent = rescueCamCh;
+        rescueCamImg.src = 'source-tool/video_label_tool_m45/' + rescueCamObj.image;
+      }
+
+      // Stage canvas sizing
+      const cv3 = document.getElementById('stage-3d');
+      const ctx3 = cv3.getContext('2d');
+      function resizeStage() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        cv3.width = Math.round(window.innerWidth * dpr);
+        cv3.height = Math.round(window.innerHeight * dpr);
+        ctx3.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      window.addEventListener('resize', resizeStage);
+      resizeStage();
+
+      // Geometry helpers
+      function wrapAngle(a) { while (a > Math.PI) a -= 2*Math.PI; while (a < -Math.PI) a += 2*Math.PI; return a; }
+      function boxCorners2D(b) {
+        const hl = b.l/2, hw = b.w/2, c = Math.cos(b.yaw), s = Math.sin(b.yaw);
+        return [[hl, hw], [hl, -hw], [-hl, -hw], [-hl, hw]].map(([lx, ly]) => [b.cx + lx*c - ly*s, b.cy + lx*s + ly*c]);
+      }
+      function boxCorners3D(b) {
+        const c2 = boxCorners2D(b), z0 = b.cz - b.h/2, z1 = b.cz + b.h/2;
+        return [...c2.map(([x,y]) => [x,y,z0]), ...c2.map(([x,y]) => [x,y,z1])];
+      }
+      function zColor(z) {
+        const t = Math.max(0, Math.min(1, (z + 2.2) / 4.5));
+        return `rgb(${Math.round(52 + 190*t)},${Math.round(188 + 56*(1 - Math.abs(t-0.5)*2))},${Math.round(255*(1-t*0.85))})`;
+      }
+      function tierColor(b) {
+        if (!b || !b.m45_tier) return '#38bdf8';
+        if (b.m45_tier === 'Red') return '#ef4444';
+        if (b.m45_tier === 'Yellow') return '#f59e0b';
+        if (b.m45_tier === 'Green') return '#10b981';
+        return '#64748b';
+      }
+      function drawArrow(ctx, x1, y1, x2, y2, size, col) {
+        const ang = Math.atan2(y2 - y1, x2 - x1);
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(x2 - size*Math.cos(ang - 0.42), y2 - size*Math.sin(ang - 0.42));
+        ctx.lineTo(x2 - size*Math.cos(ang + 0.42), y2 - size*Math.sin(ang + 0.42));
+        ctx.closePath(); ctx.fill();
+      }
+      function drawWire3D(ctx, b, proj, col, lw, dashed = false, frontCol = null) {
+        const edges = [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+        const v = boxCorners3D(b).map(([x,y,z]) => proj(x,y,z));
+        ctx.save();
+        if (dashed) ctx.setLineDash([7, 5]);
+        edges.forEach(([i,j]) => {
+          const a = v[i], c = v[j]; if (!a || !c) return;
+          const isF = (i===0&&j===1)||(i===4&&j===5)||(i===0&&j===4)||(i===1&&j===5);
+          ctx.strokeStyle = (isF && frontCol && !dashed) ? frontCol : col;
+          ctx.lineWidth = isF ? lw + 0.6 : lw;
+          ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(c[0], c[1]); ctx.stroke();
+        });
+        if (!dashed && frontCol && v[0] && v[5] && v[1] && v[4]) {
+          ctx.strokeStyle = frontCol;
+          ctx.globalAlpha = 0.72;
+          ctx.lineWidth = Math.max(1, lw - 0.5);
+          ctx.beginPath();
+          ctx.moveTo(v[0][0], v[0][1]); ctx.lineTo(v[5][0], v[5][1]);
+          ctx.moveTo(v[1][0], v[1][1]); ctx.lineTo(v[4][0], v[4][1]);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // Render 3D scene
+      function renderStage(cfg) {
+        const W = window.innerWidth, H = window.innerHeight;
+        ctx3.fillStyle = '#070b14';
+        ctx3.fillRect(0, 0, W, H);
+
+        const { panX, panY, panZ, yaw, pitch, dist, pts, boxes, highlightFn, pulseRadius, pulseCenter } = cfg;
+        const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+        const eyeX = panX + dist*cp*sy, eyeY = panY - dist*cp*cy, eyeZ = panZ + dist*sp;
+        const fLen = Math.hypot(panX-eyeX, panY-eyeY, panZ-eyeZ) || 1;
+        const fx = (panX-eyeX)/fLen, fy = (panY-eyeY)/fLen, fz = (panZ-eyeZ)/fLen;
+        let rx = fy, ry = -fx; const rLen = Math.hypot(rx, ry) || 1; rx /= rLen; ry /= rLen;
+        const ux = ry*fz, uy = -rx*fz, uz = rx*fy - ry*fx;
+        const fov = Math.min(W, H) * 1.12;
+        const proj = (x, y, z) => {
+          const dx = x-eyeX, dy = y-eyeY, dz = z-eyeZ, depth = dx*fx + dy*fy + dz*fz;
+          if (depth < 0.5) return null;
+          return [W/2 + ((dx*rx + dy*ry)*fov)/depth, H/2 - ((dx*ux + dy*uy + dz*uz)*fov)/depth, depth];
+        };
+
+        // Subtle ground grid
+        const gx0 = Math.round(panX/6)*6, gy0 = Math.round(panY/6)*6;
+        ctx3.strokeStyle = 'rgba(148,163,184,0.08)';
+        ctx3.lineWidth = 1;
+        for (let g = -36; g <= 36; g += 6) {
+          const a1 = proj(gx0+g, gy0-36, -1.8), b1 = proj(gx0+g, gy0+36, -1.8);
+          if (a1 && b1) { ctx3.beginPath(); ctx3.moveTo(a1[0],a1[1]); ctx3.lineTo(b1[0],b1[1]); ctx3.stroke(); }
+          const a2 = proj(gx0-36, gy0+g, -1.8), b2 = proj(gx0+36, gy0+g, -1.8);
+          if (a2 && b2) { ctx3.beginPath(); ctx3.moveTo(a2[0],a2[1]); ctx3.lineTo(b2[0],b2[1]); ctx3.stroke(); }
+        }
+
+        // Expanding radar pulse ring when 5s triggers
+        if (pulseRadius > 0 && pulseCenter) {
+          ctx3.save();
+          ctx3.strokeStyle = `rgba(52, 211, 153, ${Math.max(0, 1 - pulseRadius / 14).toFixed(2)})`;
+          ctx3.lineWidth = 2.4;
+          ctx3.beginPath();
+          let started = false;
+          for (let k = 0; k <= 40; k++) {
+            const ang = (k / 40) * Math.PI * 2;
+            const pp = proj(pulseCenter[0] + Math.cos(ang)*pulseRadius, pulseCenter[1] + Math.sin(ang)*pulseRadius, pulseCenter[2]);
+            if (!pp) continue;
+            if (!started) { ctx3.moveTo(pp[0], pp[1]); started = true; } else ctx3.lineTo(pp[0], pp[1]);
+          }
+          ctx3.stroke();
+          ctx3.restore();
+        }
+
+        // Point cloud (stride 2 on ultra-dense wide views for crisp 60fps on any expo PC)
+        const stride = (pts.length > 26000 && dist > 22) ? 2 : 1;
+        for (let i = 0; i < pts.length; i += stride) {
+          const p = pts[i];
+          const pr = proj(p[0], p[1], p[2]);
+          if (!pr || pr[0] < 0 || pr[0] > W || pr[1] < 0 || pr[1] > H) continue;
+          if (p[2] > -1.45) {
+            ctx3.fillStyle = zColor(p[2]);
+            ctx3.fillRect(pr[0]-1.35, pr[1]-1.35, 2.7, 2.7);
+          } else {
+            ctx3.fillStyle = 'rgba(100,116,139,0.22)';
+            ctx3.fillRect(pr[0]-0.8, pr[1]-0.8, 1.6, 1.6);
+          }
+        }
+
+        // Boxes
+        boxes.forEach((b, bi) => {
+          if (highlightFn && highlightFn(ctx3, b, bi, proj)) return;
+          drawWire3D(ctx3, b, proj, tierColor(b), 1.35, false, '#fb7185');
+        });
+      }
+
+      // Render synced 2D RGB camera inset for Scene 2 (Rescue)
+      function renderRescueCamInset(is5s) {
+        const cv = document.getElementById('inset-cam-rescue');
+        const ctx = cv.getContext('2d');
+        ctx.fillStyle = '#070b14';
+        ctx.fillRect(0, 0, cv.width, cv.height);
+        if (!rescueCamImg.complete || !rescueCamImg.naturalWidth || !rescueCamObj || !rescueBox) return;
+        ctx.drawImage(rescueCamImg, 0, 0, cv.width, cv.height);
+        const P = rescueCamObj.proj, iw = rescueCamObj.width || 1600, ih = rescueCamObj.height || 900;
+        const proj2 = ([x,y,z]) => {
+          const w = P[2][0]*x + P[2][1]*y + P[2][2]*z + P[2][3];
+          if (w <= 0.3) return null;
+          return [((P[0][0]*x+P[0][1]*y+P[0][2]*z+P[0][3])/w/iw)*cv.width, ((P[1][0]*x+P[1][1]*y+P[1][2]*z+P[1][3])/w/ih)*cv.height];
+        };
+        const edges = [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+        const pts = boxCorners3D(rescueBox).map(proj2);
+        const col = is5s ? '#10b981' : '#ef4444';
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 2.4;
+        edges.forEach(([i,j]) => {
+          const a = pts[i], c = pts[j]; if (!a || !c) return;
+          ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(c[0],c[1]); ctx.stroke();
+        });
+        const vp = pts.filter(Boolean);
+        if (vp.length) {
+          const minX = Math.min(...vp.map(p=>p[0])), minY = Math.min(...vp.map(p=>p[1]));
+          const tag = is5s ? 'RESCUED · 63 pts' : 'RED · 3 pts';
+          ctx.font = 'bold 11px ui-monospace, monospace';
+          const tw = ctx.measureText(tag).width + 10;
+          ctx.fillStyle = is5s ? '#059669' : '#dc2626';
+          ctx.fillRect(minX, Math.max(4, minY - 19), tw, 17);
+          ctx.fillStyle = '#fff';
+          ctx.fillText(tag, minX + 5, Math.max(16, minY - 7));
+        }
+      }
+
+      // Render Top-Down BEV inset for Scene 3 (Auto-Fix 4-car row)
+      function renderAutoFixBevInset(animBox, showProposal) {
+        const cv = document.getElementById('inset-bev-af');
+        const ctx = cv.getContext('2d');
+        ctx.fillStyle = '#070b14';
+        ctx.fillRect(0, 0, cv.width, cv.height);
+        if (!caseV8 || !afTarget) return;
+        const cx0 = afTarget.cx, cy0 = afTarget.cy, half = 8.5;
+        const sc = Math.min(cv.width, cv.height) / (2 * half);
+        const toS = (x, y) => [cv.width/2 + (x - cx0)*sc, cv.height/2 - (y - cy0)*sc];
+
+        ctx.strokeStyle = 'rgba(148,163,184,0.12)'; ctx.lineWidth = 1;
+        for (let g = -12; g <= 12; g += 3) {
+          const [x1,y1] = toS(cx0+g, cy0-12), [x2,y2] = toS(cx0+g, cy0+12);
+          ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+          const [ax1,ay1] = toS(cx0-12, cy0+g), [ax2,ay2] = toS(cx0+12, cy0+g);
+          ctx.beginPath(); ctx.moveTo(ax1,ay1); ctx.lineTo(ax2,ay2); ctx.stroke();
+        }
+        const pts5 = caseV8.points_5s || [];
+        for (let i = 0; i < pts5.length; i++) {
+          const p = pts5[i];
+          if (Math.abs(p[0]-cx0) > half*1.4 || Math.abs(p[1]-cy0) > half*1.2 || p[2] <= -1.45) continue;
+          const [sx, sy] = toS(p[0], p[1]);
+          ctx.fillStyle = zColor(p[2]);
+          ctx.fillRect(sx-1.1, sy-1.1, 2.2, 2.2);
+        }
+        // Neighboring cars for clear visual reference
+        afBoxesV8.forEach((b, i) => {
+          if (i === 0 || Math.hypot(b.cx - cx0, b.cy - cy0) > 13) return;
+          const c2 = boxCorners2D(b).map(([x,y]) => toS(x,y));
+          ctx.strokeStyle = tierColor(b); ctx.lineWidth = 1.4;
+          ctx.fillStyle = 'rgba(148,163,184,0.08)';
+          ctx.beginPath(); ctx.moveTo(c2[0][0], c2[0][1]);
+          for (let k = 1; k < 4; k++) ctx.lineTo(c2[k][0], c2[k][1]);
+          ctx.closePath(); ctx.fill(); ctx.stroke();
+        });
+        // Raw CenterPoint ghost (dashed red)
+        if (showProposal) {
+          const rc = boxCorners2D(afTarget).map(([x,y]) => toS(x,y));
+          ctx.save(); ctx.setLineDash([5, 4]);
+          ctx.strokeStyle = 'rgba(248,113,113,0.92)'; ctx.lineWidth = 1.8;
+          ctx.fillStyle = 'rgba(248,113,113,0.12)';
+          ctx.beginPath(); ctx.moveTo(rc[0][0], rc[0][1]);
+          for (let k = 1; k < 4; k++) ctx.lineTo(rc[k][0], rc[k][1]);
+          ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.restore();
+        }
+        // Current animated/snapped box (solid emerald)
+        const ac = boxCorners2D(animBox).map(([x,y]) => toS(x,y));
+        ctx.fillStyle = 'rgba(16,185,129,0.22)';
+        ctx.strokeStyle = '#10b981'; ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.moveTo(ac[0][0], ac[0][1]);
+        for (let k = 1; k < 4; k++) ctx.lineTo(ac[k][0], ac[k][1]);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        const [pcx, pcy] = toS(animBox.cx, animBox.cy);
+        const [phx, phy] = toS(animBox.cx + Math.cos(animBox.yaw)*(animBox.l/2+1.6), animBox.cy + Math.sin(animBox.yaw)*(animBox.l/2+1.6));
+        ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.moveTo(pcx, pcy); ctx.lineTo(phx, phy); ctx.stroke();
+        drawArrow(ctx, pcx, pcy, phx, phy, 7, '#34d399');
+      }
+
+      // Animated Charts Trigger (Scene 4)
+      let chartsTriggered = false;
+      function resetCharts() {
+        chartsTriggered = false;
+        ['bar-p-m45','bar-p-base'].forEach(id => { const el = document.getElementById(id); if (el) el.style.width = '0%'; });
+        ['bar-m-g','bar-m-y','bar-m-r','bar-m-u'].forEach(id => { const el = document.getElementById(id); if (el) el.style.height = '0%'; });
+        ['ring-rescue','ring-effort','ring-flips'].forEach(id => { const el = document.getElementById(id); if (el) el.style.strokeDashoffset = '138.23'; });
+      }
+      function animateCharts() {
+        if (chartsTriggered) return;
+        chartsTriggered = true;
+        requestAnimationFrame(() => {
+          ['bar-p-m45','bar-p-base'].forEach(id => { const el = document.getElementById(id); if (el) el.style.width = el.dataset.w + '%'; });
+          ['bar-m-g','bar-m-y','bar-m-r','bar-m-u'].forEach(id => { const el = document.getElementById(id); if (el) el.style.height = el.dataset.h + '%'; });
+          ['ring-rescue','ring-effort','ring-flips'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.style.strokeDashoffset = String((138.23 * (1 - Number(el.dataset.pct) / 100)).toFixed(2));
+          });
+        });
+        const t0 = performance.now(), dur = 1100;
+        const step = (now) => {
+          const u = Math.min(1, (now - t0) / dur);
+          const e = 1 - Math.pow(1 - u, 3);
+          document.getElementById('num-p-m45').textContent = (100.0 * e).toFixed(1) + '%';
+          document.getElementById('num-p-base').textContent = (66.7 * e).toFixed(1) + '%';
+          document.getElementById('num-m-g').textContent = (2.0 * e).toFixed(1) + '%';
+          document.getElementById('num-m-y').textContent = (4.2 * e).toFixed(1) + '%';
+          document.getElementById('num-m-r').textContent = (24.7 * e).toFixed(1) + '%';
+          document.getElementById('num-m-u').textContent = (69.0 * e).toFixed(1) + '%';
+          document.getElementById('num-g-rescue').textContent = (59.4 * e).toFixed(1) + '%';
+          document.getElementById('num-g-effort').textContent = '-' + (32.6 * e).toFixed(1) + '%';
+          document.getElementById('num-g-flips').textContent = '-' + (72.6 * e).toFixed(1) + '%';
+          if (u < 1 && chartsTriggered) requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      }
+
+      // Playback State Machine
+      let sceneIdx = 0;
+      let sceneElapsed = 0;
+      let playing = true;
+      let lastTs = performance.now();
+
+      function applySceneActivation(idx) {
+        sceneIdx = idx;
+        sceneElapsed = 0;
+        const sc = SCENES[idx];
+        document.body.classList.toggle('dim-stage', sc.dim);
+        document.getElementById('scene-pill-txt').textContent = sc.label;
+        for (let i = 0; i < SCENES.length; i++) {
+          document.getElementById('scene-' + i).classList.toggle('active', i === idx);
+          const seg = document.querySelectorAll('.tl-seg')[i];
+          seg.classList.toggle('active', i === idx);
+          seg.classList.toggle('done', i < idx);
+          const fill = document.getElementById('tl-' + i);
+          if (i < idx) fill.style.width = '100%';
+          else if (i > idx) fill.style.width = '0%';
+        }
+        if (idx === 3) { resetCharts(); setTimeout(animateCharts, 120); }
+        else { resetCharts(); }
+      }
+
+      window.jumpToScene = function (idx) {
+        applySceneActivation((idx + SCENES.length) % SCENES.length);
+      };
+      window.togglePlay = function () {
+        playing = !playing;
+        document.getElementById('btn-play').innerHTML = playing ? '&#10074;&#10074;' : '&#9654;';
+        lastTs = performance.now();
+      };
+      window.toggleFullscreen = function () {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+        else document.exitFullscreen().catch(() => {});
+      };
+
+      document.addEventListener('keydown', e => {
+        if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
+        else if (e.key === 'ArrowRight') { e.preventDefault(); jumpToScene(sceneIdx + 1); }
+        else if (e.key === 'ArrowLeft') { e.preventDefault(); jumpToScene(sceneIdx - 1); }
+        else if (e.key.toLowerCase() === 'f') { e.preventDefault(); toggleFullscreen(); }
+      });
+
+      applySceneActivation(0);
+
+      // Main 60fps loop
+      function loop(now) {
+        const dt = Math.min(80, now - lastTs);
+        lastTs = now;
+        const sc = SCENES[sceneIdx];
+        if (playing) {
+          sceneElapsed += dt;
+          if (sceneElapsed >= sc.dur) {
+            applySceneActivation((sceneIdx + 1) % SCENES.length);
+          }
+        }
+        const t = sceneElapsed;
+        const p = Math.min(1, t / sc.dur);
+        const curFill = document.getElementById('tl-' + sceneIdx);
+        if (curFill) curFill.style.width = (p * 100).toFixed(2) + '%';
+
+        // Scene-specific 3D choreography + automated UI transitions
+        if (sceneIdx === 0 && caseV1) {
+          renderStage({
+            panX: 0, panY: 2, panZ: -0.5,
+            yaw: -0.6 + p * 0.55, pitch: 0.56, dist: 38 - p * 4,
+            pts: caseV1.points_5s || caseV1.points,
+            boxes: caseV1.prelabels || [],
+          });
+        } else if (sceneIdx === 1 && caseV1 && rescueBox) {
+          const is5s = t >= 2700;
+          const b1 = document.getElementById('sim-btn-1s');
+          const b5 = document.getElementById('sim-btn-5s');
+          b1.className = 'sim-seg-btn' + (is5s ? '' : ' active-1s');
+          b5.className = 'sim-seg-btn' + (is5s ? ' active-5s' : '');
+          const ptsAnim = is5s ? Math.round(3 + 60 * Math.min(1, (t - 2700) / 550)) : 3;
+          document.getElementById('sim-pts-val').textContent = ptsAnim + ' pts';
+          const tierSub = document.getElementById('sim-tier-sub');
+          tierSub.textContent = is5s ? 'RESCUED · RED → GREEN (21×)' : 'RED · SPARSE (26.5m)';
+          tierSub.style.color = is5s ? 'var(--emerald-bright)' : 'var(--red-bright)';
+
+          const pulseAge = is5s ? (t - 2700) : -1;
+          const pulseR = (pulseAge >= 0 && pulseAge < 1100) ? (pulseAge / 1100) * 14 : 0;
+
+          renderStage({
+            panX: rescueBox.cx, panY: rescueBox.cy, panZ: rescueBox.cz + 0.2,
+            yaw: -2.2 + p * 0.9, pitch: 0.52, dist: 15.5 - p * 3.5,
+            pts: is5s ? caseV1.points_5s : caseV1.points,
+            boxes: caseV1.prelabels || [],
+            pulseRadius: pulseR,
+            pulseCenter: [rescueBox.cx, rescueBox.cy, rescueBox.cz - rescueBox.h / 2],
+            highlightFn: (ctx, b, bi, proj) => {
+              if (b !== rescueBox) return false;
+              const col = is5s ? '#10b981' : '#ef4444';
+              drawWire3D(ctx, b, proj, col, 2.8, false, is5s ? '#34d399' : '#fb7185');
+              const pt = proj(b.cx, b.cy, b.cz + b.h/2 + 0.65);
+              if (pt) {
+                ctx.font = 'bold 13px ui-monospace, monospace';
+                ctx.fillStyle = is5s ? '#6ee7b7' : '#fca5a5';
+                ctx.fillText(is5s ? 'RESCUED · 63 pts' : 'RED · 3 pts', pt[0] - 48, pt[1]);
+              }
+              return true;
+            },
+          });
+          renderRescueCamInset(is5s);
+        } else if (sceneIdx === 2 && caseV8 && afTarget && afTarget.autofix) {
+          const af = afTarget.autofix;
+          const snapStart = 2800, snapDur = 350;
+          const snapped = t >= snapStart;
+          const u = snapped ? Math.min(1, (t - snapStart) / snapDur) : 0;
+          const e = 1 - Math.pow(1 - u, 3);
+          // Rotate along the shortest box-rectangle arc (-32.8°) so the box straightens cleanly without sweeping sideways
+          const startYaw = af.is_flip_180 ? wrapAngle(afTarget.yaw + Math.PI) : afTarget.yaw;
+          const dYaw = wrapAngle(af.yaw - startYaw);
+          const animBox = {
+            ...afTarget,
+            cx: afTarget.cx + (af.cx - afTarget.cx) * e,
+            cy: afTarget.cy + (af.cy - afTarget.cy) * e,
+            cz: afTarget.cz + (af.cz - afTarget.cz) * e,
+            w: afTarget.w + (af.w - afTarget.w) * e,
+            l: afTarget.l + (af.l - afTarget.l) * e,
+            h: afTarget.h + (af.h - afTarget.h) * e,
+            yaw: wrapAngle(startYaw + dYaw * e),
+          };
+          const btnEl = document.getElementById('sim-af-btn');
+          const errEl = document.getElementById('sim-af-err');
+          const bevBadge = document.getElementById('bev-af-badge');
+          if (snapped) {
+            btnEl.className = 'sim-action-btn pressed';
+            btnEl.textContent = '✓ Aligned · 1-Click Verified';
+            errEl.textContent = 'ALIGNED · 1.7° ERROR';
+            errEl.style.color = 'var(--emerald-bright)';
+            bevBadge.textContent = '✓ PARALLEL TO LANE';
+          } else {
+            btnEl.className = 'sim-action-btn';
+            btnEl.textContent = 'Accept Auto-Fix (1-Click)';
+            errEl.textContent = '32.8° SKEW + 180° FLIP';
+            errEl.style.color = 'var(--red-bright)';
+            bevBadge.textContent = 'RAW → FIX';
+          }
+
+          renderStage({
+            panX: afTarget.cx, panY: afTarget.cy, panZ: afTarget.cz + 0.2,
+            yaw: 0.75 + p * 0.7, pitch: 0.62, dist: 14.5 - p * 2.0,
+            pts: caseV8.points_5s || caseV8.points,
+            boxes: afBoxesV8,
+            highlightFn: (ctx, b, bi, proj) => {
+              if (bi !== 0) return false;
+              if (!snapped) {
+                // Dashed raw CenterPoint + solid emerald target
+                drawWire3D(ctx, afTarget, proj, 'rgba(248,113,113,0.9)', 2.0, true, '#f87171');
+                drawWire3D(ctx, af, proj, '#10b981', 2.8, false, '#34d399');
+                const pc = proj(af.cx, af.cy, af.cz);
+                const pf = proj(af.cx + Math.cos(af.yaw)*(af.l/2+2.0), af.cy + Math.sin(af.yaw)*(af.l/2+2.0), af.cz);
+                if (pc && pf) { ctx.strokeStyle='#34d399'; ctx.lineWidth=2.6; ctx.beginPath(); ctx.moveTo(pc[0],pc[1]); ctx.lineTo(pf[0],pf[1]); ctx.stroke(); drawArrow(ctx,pc[0],pc[1],pf[0],pf[1],8,'#34d399'); }
+              } else {
+                // Smoothly rotating box into aligned emerald pose
+                drawWire3D(ctx, animBox, proj, '#10b981', 3.0, false, '#34d399');
+                const pc = proj(animBox.cx, animBox.cy, animBox.cz);
+                const pf = proj(animBox.cx + Math.cos(animBox.yaw)*(animBox.l/2+2.0), animBox.cy + Math.sin(animBox.yaw)*(animBox.l/2+2.0), animBox.cz);
+                if (pc && pf) { ctx.strokeStyle='#34d399'; ctx.lineWidth=2.8; ctx.beginPath(); ctx.moveTo(pc[0],pc[1]); ctx.lineTo(pf[0],pf[1]); ctx.stroke(); drawArrow(ctx,pc[0],pc[1],pf[0],pf[1],8.5,'#34d399'); }
+              }
+              return true;
+            },
+          });
+          renderAutoFixBevInset(snapped ? animBox : af, !snapped);
+        } else if (caseV1) {
+          // Scene 4 & 5: Wide slow ambient 3D LiDAR city orbit
+          renderStage({
+            panX: 2, panY: 0, panZ: -0.6,
+            yaw: 0.4 + p * 0.6 + sceneIdx * 0.9, pitch: 0.58, dist: 42,
+            pts: caseV1.points_5s || caseV1.points,
+            boxes: caseV1.prelabels || [],
+          });
+        }
+
+        requestAnimationFrame(loop);
+      }
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
